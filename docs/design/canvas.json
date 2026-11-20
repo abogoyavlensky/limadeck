@@ -1,0 +1,147 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Instance detail (running)",
+      "expand": "fill"
+    },
+    {
+      "file": "Starting.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Starting, streamed output",
+      "expand": "fill"
+    },
+    {
+      "file": "Broken.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Broken instance",
+      "expand": "fill"
+    },
+    {
+      "file": "Edit.dc.html",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "Edit instance",
+      "expand": "fill"
+    },
+    {
+      "file": "Create.dc.html",
+      "x": 0,
+      "y": 920,
+      "w": 720,
+      "h": 900,
+      "title": "Create from template"
+    },
+    {
+      "file": "Delete.dc.html",
+      "x": 800,
+      "y": 920,
+      "w": 480,
+      "h": 360,
+      "title": "Delete confirmation"
+    },
+    {
+      "file": "MenuBar.dc.html",
+      "x": 1360,
+      "y": 920,
+      "w": 340,
+      "h": 400,
+      "title": "Menu bar popover"
+    },
+    {
+      "file": "C-Main.dc.html",
+      "x": 0,
+      "y": 2360,
+      "w": 1280,
+      "h": 800,
+      "title": "C · Instance detail",
+      "expand": "fill"
+    },
+    {
+      "file": "C-Starting.dc.html",
+      "x": 1360,
+      "y": 2360,
+      "w": 1280,
+      "h": 800,
+      "title": "C · Starting, streamed output",
+      "expand": "fill"
+    },
+    {
+      "file": "C-Broken.dc.html",
+      "x": 2720,
+      "y": 2360,
+      "w": 1280,
+      "h": 800,
+      "title": "C · Broken instance",
+      "expand": "fill"
+    },
+    {
+      "file": "C-Edit.dc.html",
+      "x": 4080,
+      "y": 2360,
+      "w": 1280,
+      "h": 800,
+      "title": "C · Edit instance",
+      "expand": "fill"
+    },
+    {
+      "file": "C-Create.dc.html",
+      "x": 0,
+      "y": 3280,
+      "w": 820,
+      "h": 620,
+      "title": "C · Create from template"
+    },
+    {
+      "file": "C-Delete.dc.html",
+      "x": 900,
+      "y": 3280,
+      "w": 460,
+      "h": 320,
+      "title": "C · Delete confirmation"
+    },
+    {
+      "file": "C-MenuBar.dc.html",
+      "x": 1440,
+      "y": 3280,
+      "w": 320,
+      "h": 340,
+      "title": "C · Menu bar popover"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "title",
+      "x": 0,
+      "y": -300,
+      "w": 240,
+      "maxW": 5360,
+      "text": "A · Soft green",
+      "kind": "title1"
+    },
+    {
+      "id": "titleC",
+      "x": 0,
+      "y": 2060,
+      "w": 240,
+      "maxW": 5360,
+      "text": "C · Neutral desktop",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LimaDeck broken instance</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:#3A6B1F}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #FBFBF8; color: #1A1E16; font-family: 'Inter', system-ui, sans-serif; font-size: 14px; line-height: 1.4">
+<aside style="flex: 1 0 248px; max-width: 100%; box-sizing: border-box; background: #F4F5EF; border-right: 1px solid #E4E6DC; padding: 16px 12px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px">
+<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#FDFCF7" stroke="#5E8C3F" stroke-width="2"></circle><g fill="#9DBB6B" stroke="#9DBB6B" stroke-width="1.6" stroke-linejoin="round"><path d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path><path d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z" transform="rotate(120 16 16)"></path><path d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z" transform="rotate(180 16 16)"></path><path d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z" transform="rotate(240 16 16)"></path><path d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z" transform="rotate(300 16 16)"></path></g><path d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z" transform="rotate(60 16 16)" fill="#A6D930" stroke="#A6D930" stroke-width="1.6" stroke-linejoin="round"></path></svg>
+<span style="font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 600; font-size: 16px; letter-spacing: -0.01em">LimaDeck</span>
+</div>
+<nav aria-label="Instances" style="display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px 6px 10px">
+<span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5C6356">Instances</span>
+<a href="Create.dc.html" aria-label="New VM" title="New VM" style="display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; color: #33392D">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+</a>
+</div>
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 9px; color: #1A1E16">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #5A9A2A; flex: none"></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500; font-size: 13.5px">default</span><span style="font-size: 12px; color: #5C6356">Running</span></span>
+</a>
+<a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 9px; color: #1A1E16">
+<span style="width: 8px; height: 8px; border-radius: 50%; background: #5A9A2A; flex: none"></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500; font-size: 13.5px">docker</span><span style="font-size: 12px; color: #5C6356">Running</span></span>
+</a>
+<a href="Starting.dc.html" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 9px; color: #1A1E16">
+<span style="width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; border: 2px solid #7B8274; flex: none"></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500; font-size: 13.5px">ubuntu-lts</span><span style="font-size: 12px; color: #5C6356">Stopped</span></span>
+</a>
+<a href="Broken.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 9px; background: #E7EED8; color: #1A1E16">
+<span style="width: 8px; height: 8px; border-radius: 2px; background: #C2410C; flex: none"></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; font-size: 13.5px">fedora</span><span style="font-size: 12px; color: #9A3412">Broken</span></span>
+</a>
+</nav>
+<div style="margin-top: auto; padding: 8px 10px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; color: #5C6356">limactl 2.0.1</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 36px; display: flex; flex-direction: column; gap: 24px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 600; font-size: 26px; letter-spacing: -0.02em">fedora</h1>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 12px; background: #FBE9DD; color: #9A3412; font-size: 12px; font-weight: 600"><span style="width: 6px; height: 6px; border-radius: 1.5px; background: #C2410C"></span>Broken</span>
+</div>
+<div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5C6356">template:fedora · ~/.lima/fedora</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid #33601B; background: #3A6B1F; color: #FFFFFF; font-size: 13px; font-weight: 600">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+<span>Edit YAML</span>
+</button>
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid #D9DCCF; background: #FFFFFF; color: #1A1E16; font-size: 13px; font-weight: 500">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"></path></svg>
+<span>Try start</span>
+</button>
+<a href="Delete.dc.html" aria-label="Delete instance" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid #D9DCCF; background: #FFFFFF; color: #9A3412">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"></path></svg>
+</a>
+</div>
+</header>
+<section aria-label="Error details" style="background: #FDF4EE; border: 1px solid #F0CDB8; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #7C2D12">Lima can't load this instance</h2>
+<p style="margin: 0; font-size: 13.5px; color: #33392D; max-width: 640px">The instance directory exists, but its configuration doesn't validate. Fix the YAML to bring it back, or delete the instance.</p>
+<div style="overflow-x: auto; padding: 12px 14px; border-radius: 8px; background: #FFFFFF; border: 1px solid #F0CDB8; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.7; color: #7C2D12; white-space: nowrap">field `mounts[1].location` must be an absolute path, got "code/api"</div>
+</section>
+<section aria-label="Host agent log" style="flex: 1 1 auto; min-height: 240px; background: #FFFFFF; border: 1px solid #E4E6DC; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #E4E6DC">
+<h2 style="margin: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; font-weight: 500">ha.stderr.log <span style="color: #5C6356; font-weight: 400">· last start attempt</span></h2>
+<div style="display: flex; gap: 8px">
+<button type="button" style="height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #D9DCCF; background: #FFFFFF; color: #1A1E16; font-size: 12px; font-weight: 500">Copy</button>
+<button type="button" style="height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #D9DCCF; background: #FFFFFF; color: #1A1E16; font-size: 12px; font-weight: 500">Reveal in Finder</button>
+</div>
+</div>
+<div style="flex: 1 1 auto; overflow-x: auto; padding: 14px 16px; background: #F8F9F4; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.75; color: #33392D; display: flex; flex-direction: column; white-space: nowrap">
+<span>{"level":"info","msg":"hostagent socket created at ~/.lima/fedora/ha.sock"}</span>
+<span>{"level":"info","msg":"Starting VZ (hint: to watch the boot progress, see \"~/.lima/fedora/serial*.log\")"}</span>
+<span style="color: #9A3412; font-weight: 500">{"level":"fatal","msg":"field `mounts[1].location` must be an absolute path, got \"code/api\""}</span>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
