@@ -62,7 +62,7 @@ export interface Snapshot {
   listError: string | null;
 }
 
-export type TerminalId = "terminal" | "iterm" | "ghostty";
+export type TerminalId = "limadeck" | "terminal" | "iterm" | "ghostty" | "system";
 
 export interface AppInfo {
   version: string;

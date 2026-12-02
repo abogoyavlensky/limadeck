@@ -95,7 +95,7 @@ export function fakeBackend(): Backend {
   let instances: Instance[] = params.get("instances") === "none" ? [] : demo();
   const busy: Record<string, Action> = {};
   const yaml: Record<string, string> = {};
-  let terminal: TerminalId = "terminal";
+  let terminal: TerminalId = "limadeck";
   let openAtLogin = false;
   const limaState = (params.get("lima") as Snapshot["lima"]["state"]) ?? "ok";
   let lima: Snapshot["lima"] = {
@@ -116,6 +116,32 @@ export function fakeBackend(): Backend {
     listError: null,
   });
   const publish = () => emit("snapshot", snap());
+
+  // The built-in terminal: a tiny echo shell per running instance, standing
+  // in for `limactl shell` in a PTY. Output is bytes, as from the backend.
+  const shells: Record<string, { id: number; line: string; cols: number; rows: number }> = {};
+  let shellIds = 0;
+  const encoder = new TextEncoder();
+  const shellOut = (name: string, text: string) => {
+    const sh = shells[name];
+    if (sh) emit("shell-output", { name, id: sh.id, data: Array.from(encoder.encode(text)) });
+  };
+  const shellExit = (name: string, code: number | null, reason: string) => {
+    const sh = shells[name];
+    if (!sh) return;
+    delete shells[name];
+    emit("shell-exit", { name, id: sh.id, code, reason });
+  };
+  const prompt = (name: string) => `\x1b[32mme@lima-${name}\x1b[0m:~$ `;
+  const runLine = (name: string, line: string) => {
+    const cmd = line.trim();
+    if (cmd === "exit") return shellExit(name, 0, "The shell exited.");
+    if (cmd === "uname" || cmd === "uname -s") shellOut(name, "Linux\r\n");
+    else if (cmd === "uname -a") shellOut(name, `Linux lima-${name} 6.8.0 aarch64 GNU/Linux\r\n`);
+    else if (cmd === "seq") shellOut(name, Array.from({ length: 200 }, (_, i) => `line ${i + 1}`).join("\r\n") + "\r\n");
+    else if (cmd) shellOut(name, `sh: ${cmd.split(" ")[0]}: not found\r\n`);
+    shellOut(name, prompt(name));
+  };
   const find = (name: string) => {
     const i = instances.find((x) => x.name === name);
     if (!i) throw `There is no instance named ${name}.`;
@@ -125,6 +151,7 @@ export function fakeBackend(): Backend {
     instances = instances.map((i) =>
       i.name === name ? { ...i, status, ssh: status === "Running" ? "127.0.0.1:60022" : "" } : i,
     );
+    if (status !== "Running") shellExit(name, 255, `${name} stopped.`);
   };
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   // While held, jobs stop before their last step, so tests can look at a run in progress.
@@ -180,6 +207,7 @@ export function fakeBackend(): Backend {
       platform: "macos",
       updatesEnabled: params.get("updates") === "on",
       terminals: [
+        { id: "limadeck", label: "LimaDeck" },
         { id: "terminal", label: "Terminal" },
         { id: "iterm", label: "iTerm" },
         { id: "ghostty", label: "Ghostty" },
@@ -231,6 +259,7 @@ export function fakeBackend(): Backend {
       if (i.protected) throw `${n} is protected. Run \`limactl unprotect ${n}\` to allow deleting it.`;
       return job(n, "delete", `limactl delete ${n} --tty=false${i.status === "Running" ? " --force" : ""}`, [`INFO[%t] The instance "${n}" was deleted`], () => {
         instances = instances.filter((x) => x.name !== n);
+        shellExit(n, 255, `${n} stopped.`);
         return null;
       });
     },
@@ -335,7 +364,53 @@ export function fakeBackend(): Backend {
       };
       return job(n, i.status === "Running" ? "saveAndRestart" : "saveYaml", `write ${i.dir}/lima.yaml`, [], finish);
     },
-    open_shell: () => null,
+    open_shell: ({ name }) => {
+      if (terminal === "limadeck") {
+        emit("select-instance", name);
+        emit("open-terminal", name);
+      }
+      return null;
+    },
+    shell_start: ({ name, cols, rows }) => {
+      const n = name as string;
+      if (shells[n]) return shells[n].id;
+      if (find(n).status !== "Running") throw `${n} is not running. Start it to open a shell.`;
+      shells[n] = { id: ++shellIds, line: "", cols: cols as number, rows: rows as number };
+      const id = shells[n].id;
+      setTimeout(() => shellOut(n, `Welcome to the fake shell on ${n}.\r\n` + prompt(n)), step);
+      return id;
+    },
+    shell_write: ({ name, data }) => {
+      const n = name as string;
+      const sh = shells[n];
+      if (!sh) throw "The session has ended.";
+      for (const ch of data as string) {
+        if (ch === "\r") {
+          shellOut(n, "\r\n");
+          const line = sh.line;
+          sh.line = "";
+          runLine(n, line);
+        } else if (ch === "\x7f") {
+          if (sh.line) {
+            sh.line = sh.line.slice(0, -1);
+            shellOut(n, "\b \b");
+          }
+        } else if (ch >= " ") {
+          sh.line += ch;
+          shellOut(n, ch);
+        }
+      }
+      return null;
+    },
+    shell_resize: ({ name, cols, rows }) => {
+      const sh = shells[name as string];
+      if (sh) Object.assign(sh, { cols, rows });
+      return null;
+    },
+    shell_end: ({ name }) => {
+      shellExit(name as string, null, "You ended the session.");
+      return null;
+    },
     read_log: () => [
       ["info", `hostagent socket created at ${home}/.lima/fedora/ha.sock`],
       ["info", 'Starting VZ (hint: to watch the boot progress, see "serial*.log")'],
@@ -379,6 +454,11 @@ export function fakeBackend(): Backend {
       held = false;
       release?.();
       release = null;
+    },
+    /** The fake shells' sizes, as the backend's PTYs would have them. */
+    shellSize(name: string) {
+      const sh = shells[name];
+      return sh ? { cols: sh.cols, rows: sh.rows } : null;
     },
     fixLima() {
       (window as unknown as { __fakeLimaFixed?: boolean }).__fakeLimaFixed = true;

@@ -58,6 +58,10 @@ export const api = {
   validateYaml: (text: string) => call<string | null>("validate_yaml", { text }),
   saveYaml: (name: string, text: string) => call<void>("save_yaml", { name, text }),
   openShell: (name: string) => call<void>("open_shell", { name }),
+  shellStart: (name: string, cols: number, rows: number) => call<number>("shell_start", { name, cols, rows }),
+  shellWrite: (name: string, data: string) => call<void>("shell_write", { name, data }),
+  shellResize: (name: string, cols: number, rows: number) => call<void>("shell_resize", { name, cols, rows }),
+  shellEnd: (name: string) => call<void>("shell_end", { name }),
   readLog: (name: string) => call<LogLine[]>("read_log", { name }),
   reveal: (name: string) => call<void>("reveal", { name }),
   setTerminal: (terminal: TerminalId) => call<void>("set_terminal", { terminal }),
@@ -71,6 +75,9 @@ export interface Events {
   "action-output": OutputLine;
   "action-finished": ActionFinished;
   "select-instance": string;
+  "open-terminal": string;
+  "shell-output": { name: string; id: number; data: number[] };
+  "shell-exit": { name: string; id: number; code: number | null; reason: string };
   menu: "settings" | "new-vm" | "check-updates";
 }
 

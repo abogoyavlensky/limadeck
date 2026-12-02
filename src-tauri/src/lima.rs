@@ -105,7 +105,7 @@ pub fn find_limactl() -> Option<PathBuf> {
 /// The PATH `limactl` runs with: its own directory and the usual install
 /// locations first, so it finds `qemu-img`, `ssh` and friends from a GUI
 /// launch too.
-fn child_path(limactl: &Path) -> std::ffi::OsString {
+pub fn child_path(limactl: &Path) -> std::ffi::OsString {
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(parent) = limactl.parent() {
         dirs.push(parent.to_path_buf());

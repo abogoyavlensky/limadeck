@@ -15,7 +15,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { terminal: Terminal::Terminal }
+        Settings { terminal: Terminal::Limadeck }
     }
 }
 

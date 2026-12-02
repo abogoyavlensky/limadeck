@@ -6,6 +6,7 @@ mod actions;
 mod appmenu;
 mod commands;
 mod lima;
+mod pty;
 mod refresh;
 mod settings;
 mod state;
@@ -41,6 +42,7 @@ fn main() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
+        .manage(pty::Sessions::default())
         .manage(AppState {
             lima: RwLock::new(lima::LimaInfo::checking()),
             instances: RwLock::new(Vec::new()),
@@ -110,6 +112,10 @@ fn main() {
             commands::validate_yaml,
             commands::save_yaml,
             commands::open_shell,
+            commands::shell_start,
+            commands::shell_write,
+            commands::shell_resize,
+            commands::shell_end,
             commands::read_log,
             commands::reveal,
             commands::set_terminal,
@@ -125,8 +131,9 @@ fn main() {
             show_main(app, None);
         }
         let _ = (app, &event);
-        if let RunEvent::ExitRequested { .. } = event {
-            // Quit means quit; running VMs keep running on their own.
+        if let RunEvent::Exit = event {
+            // Quit means quit: shell sessions end, running VMs keep running.
+            pty::end_all(app);
         }
     });
 }

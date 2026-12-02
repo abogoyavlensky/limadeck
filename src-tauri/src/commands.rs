@@ -282,6 +282,26 @@ pub fn open_shell(app: AppHandle, name: String) -> Res<()> {
 }
 
 #[tauri::command]
+pub fn shell_start(app: AppHandle, name: String, cols: u16, rows: u16) -> Res<u64> {
+    crate::pty::start(&app, &name, cols, rows)
+}
+
+#[tauri::command]
+pub fn shell_write(app: AppHandle, name: String, data: String) -> Res<()> {
+    crate::pty::write(&app, &name, &data)
+}
+
+#[tauri::command]
+pub fn shell_resize(app: AppHandle, name: String, cols: u16, rows: u16) -> Res<()> {
+    crate::pty::resize(&app, &name, cols, rows)
+}
+
+#[tauri::command]
+pub fn shell_end(app: AppHandle, name: String) {
+    crate::pty::end(&app, &name)
+}
+
+#[tauri::command]
 pub fn read_log(app: AppHandle, name: String) -> Res<Vec<(String, String)>> {
     let inst = instance(&app, &name)?;
     Ok(actions::read_log_tail(&PathBuf::from(inst.dir), 60))
