@@ -53,7 +53,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "PUBKEY_PLACEHOLDER",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDhBODBCREI2MEJCRkRCMkIKUldRcjI3OEx0cjJBaXIybmdrcW11c01xaXlxZWJnR0hXWFVSVkxKamsyZTZ5d1o3YWJpT2RzTjEK",
       "endpoints": [
         "https://github.com/abogoyavlensky/limadeck/releases/latest/download/latest.json"
       ]

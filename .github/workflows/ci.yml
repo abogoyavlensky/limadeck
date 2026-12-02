@@ -1,0 +1,108 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  # release.yml runs these checks on the tagged commit.
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'ci' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Tauri's Linux libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
+
+      # rust and node at the versions in .mise.toml.
+      - uses: jdx/mise-action@v3
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', '.mise.toml') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      - run: npm ci
+
+      - name: Rust format and lints
+        run: |
+          rustup component add rustfmt clippy
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Rust tests
+        run: cargo test --workspace
+
+      - name: Frontend lint, types, tests
+        run: |
+          npm run lint
+          npx tsc -b
+          npm test
+
+      - name: Release script tests
+        run: bash scripts/test-release.sh
+
+      - name: UI tests (fake backend)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e:ui
+
+      - name: UI test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            test-results
+            playwright-report
+          if-no-files-found: ignore
+
+  e2e:
+    # The real app under Xvfb, driven by tauri-driver, against real Lima
+    # running VMs under QEMU with KVM (the hosted runners have /dev/kvm).
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: KVM for the runner user
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - run: npm ci
+
+      - name: End-to-end tests against real Lima
+        run: e2e/dev.sh e2e/app/run.sh
+
+  macos:
+    # The real macOS build: the app and DMG, unsigned (signing happens only
+    # in release.yml), checked for structure.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - run: npm ci
+      - name: Rust tests
+        run: cargo test --workspace
+      - name: Build LimaDeck.app and the DMG
+        run: npx tauri build --bundles app,dmg --no-sign
+      - name: Check the DMG
+        run: bash scripts/verify-macos.sh "target/release/bundle/dmg/LimaDeck_$(bash scripts/release-version.sh)_aarch64.dmg" --unsigned

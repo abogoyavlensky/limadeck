@@ -1,0 +1,194 @@
+name: release
+
+# A v* tag push builds LimaDeck.app and its DMG on Apple silicon, signs and
+# notarizes both, publishes a GitHub Release (DMG, updater archive and
+# signature, latest.json, checksums.txt) and updates Casks/limadeck.rb in
+# abogoyavlensky/homebrew-tap. See docs/RELEASE.md.
+#
+# Running it by hand (workflow_dispatch) is a rehearsal: the same build,
+# signing, notarization and checks, with the files kept as a workflow
+# artifact. It never publishes a release or touches the tap.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      published: ${{ steps.published.outputs.published }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$EVENT" == push ]]; then
+            version="$(bash scripts/release-version.sh "$TAG")"
+          else
+            version="$(bash scripts/release-version.sh)"
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+
+      # Only whether each secret is set; no value reaches this job.
+      - name: Secrets
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 != '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY != '' }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          APPLE_ID: ${{ secrets.APPLE_ID != '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD != '' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+          HOMEBREW_TAP_TOKEN: ${{ github.event_name != 'push' || secrets.HOMEBREW_TAP_TOKEN != '' }}
+        run: |
+          missing=""
+          for name in APPLE_CERTIFICATE_P12_BASE64 APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+              APPLE_TEAM_ID APPLE_ID APPLE_APP_SPECIFIC_PASSWORD TAURI_SIGNING_PRIVATE_KEY HOMEBREW_TAP_TOKEN; do
+            [[ "${!name}" == true ]] || missing="$missing $name"
+          done
+          if [[ -n "$missing" ]]; then
+            echo "::error::missing repository secrets:$missing (see docs/RELEASE.md)"
+            exit 1
+          fi
+
+      # A tag whose release is already published skips to the tap update.
+      - id: published
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>&1)"; then
+            :
+          elif [[ "$state" == *"release not found"* ]]; then
+            state=none
+          else
+            echo "::error::gh release view failed: $state"
+            exit 1
+          fi
+          if [[ "$state" == false ]]; then
+            echo "::notice::$TAG is already published; only the tap is updated"
+            echo "published=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "published=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  ci:
+    needs: gate
+    if: needs.gate.outputs.published != 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: [gate, ci]
+    if: needs.gate.outputs.published != 'true'
+    runs-on: macos-15
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: jdx/mise-action@v3
+      - run: npm ci
+
+      - name: Signing keychain
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: bash scripts/macos-keychain.sh
+
+      # Tauri signs with the hardened runtime, notarizes and staples the
+      # app, and signs the updater archive with the updater key.
+      - name: Build, sign and notarize LimaDeck.app
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri build --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+      - name: Sign, notarize and staple the DMG
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: bash scripts/notarize-dmg.sh "target/release/bundle/dmg/LimaDeck_${VERSION}_aarch64.dmg"
+
+      - name: Collect the release files
+        run: bash scripts/collect-release.sh "$VERSION" target/release/bundle dist
+
+      - name: Verify the DMG as a user gets it
+        run: bash scripts/verify-macos.sh "dist/LimaDeck_${VERSION}_aarch64.dmg"
+
+      - name: Remove the signing keychain
+        if: always()
+        run: bash scripts/macos-keychain.sh delete
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: limadeck-${{ needs.gate.outputs.version }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [gate, build]
+    if: github.event_name == 'push' && needs.gate.outputs.published != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: limadeck-${{ needs.gate.outputs.version }}
+          path: release
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/publish-release.sh "$TAG" release
+
+  tap:
+    needs: [gate, publish]
+    if: >-
+      always() && github.event_name == 'push' && needs.gate.result == 'success' &&
+      (needs.publish.result == 'success' || needs.gate.outputs.published == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: abogoyavlensky/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Update Casks/limadeck.rb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern checksums.txt --dir "$RUNNER_TEMP"
+          bash scripts/update-tap.sh "$VERSION" "$RUNNER_TEMP/checksums.txt" tap
