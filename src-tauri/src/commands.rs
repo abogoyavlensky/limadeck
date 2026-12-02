@@ -296,6 +296,16 @@ pub fn shell_resize(app: AppHandle, name: String, cols: u16, rows: u16) -> Res<(
     crate::pty::resize(&app, &name, cols, rows)
 }
 
+/// A web link from the terminal, opened in the default browser.
+#[tauri::command]
+pub fn open_url(url: String) -> Res<()> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err("Only web links can be opened.".into());
+    }
+    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    std::process::Command::new(opener).arg(&url).spawn().map(|_| ()).map_err(|e| format!("Could not open {url}: {e}"))
+}
+
 #[tauri::command]
 pub fn shell_end(app: AppHandle, name: String) {
     crate::pty::end(&app, &name)

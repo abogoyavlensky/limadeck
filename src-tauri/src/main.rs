@@ -116,6 +116,7 @@ fn main() {
             commands::shell_write,
             commands::shell_resize,
             commands::shell_end,
+            commands::open_url,
             commands::read_log,
             commands::reveal,
             commands::set_terminal,

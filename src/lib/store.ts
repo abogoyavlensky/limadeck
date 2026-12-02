@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { api, errorText, on } from "./api";
 import type { Action, AppInfo, LogLine, Snapshot } from "./types";
 import { checkForUpdates, startUpdateChecks } from "./updates";
+import { forgetSessionsOfMissing, openTerminal, wireShells } from "./shells";
 
 export interface Run {
   action: Action;
@@ -14,6 +15,15 @@ export interface Run {
   log: LogLine[];
   /** A finished failure the user has closed. */
   dismissed: boolean;
+}
+
+/** A built-in terminal session (see shells.ts). */
+export interface Session {
+  /** The backend's session id, once known. */
+  id: number | null;
+  state: "connecting" | "live" | "ended";
+  /** Why it ended, in words. */
+  reason: string | null;
 }
 
 export type Dialog = { kind: "create" } | { kind: "delete"; name: string } | { kind: "settings" } | { kind: "update" };
@@ -35,6 +45,9 @@ interface State {
   selected: string | null;
   editing: { name: string; mode: "form" | "yaml" } | null;
   runs: Record<string, Run>;
+  sessions: Record<string, Session>;
+  /** Instances whose terminal is the view shown when they are selected. */
+  shellShown: Record<string, boolean>;
   dialog: Dialog | null;
   notice: string | null;
   update: UpdateState;
@@ -54,6 +67,8 @@ export const useApp = create<State>(() => ({
   selected: null,
   editing: null,
   runs: {},
+  sessions: {},
+  shellShown: {},
   dialog: null,
   notice: null,
   update: { status: "idle" },
@@ -84,6 +99,7 @@ export function select(name: string | null) {
 export function applySnapshot(snap: Snapshot) {
   set({ snap });
   fixSelection();
+  forgetSessionsOfMissing(snap.instances.map((i) => i.name));
   const editing = get().editing;
   if (editing && !snap.instances.some((i) => i.name === editing.name)) set({ editing: null });
 }
@@ -166,6 +182,8 @@ export async function init() {
     fixSelection();
   });
   await on("select-instance", (name) => select(name));
+  await on("open-terminal", (name) => openTerminal(name));
+  await wireShells();
   await on("menu", (id) => {
     if (id === "settings") openDialog({ kind: "settings" });
     if (id === "new-vm") openDialog({ kind: "create" });

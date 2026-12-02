@@ -9,13 +9,14 @@ import { LimaGuide } from "./components/LimaGuide";
 import { Logo } from "./components/Logo";
 import { RunView } from "./components/RunView";
 import { SettingsDialog } from "./components/SettingsDialog";
+import { TerminalView } from "./components/TerminalView";
 import { Sidebar } from "./components/Sidebar";
 import { Button, Spinner } from "./components/ui";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { init, openDialog, useApp } from "./lib/store";
 
 function Pane() {
-  const { snap, selected, runs, editing } = useApp();
+  const { snap, selected, runs, editing, sessions, shellShown } = useApp();
   if (!selected) return <Empty />;
   const inst = snap.instances.find((i) => i.name === selected);
   const busy = snap.busy[selected];
@@ -23,6 +24,7 @@ function Pane() {
   if (busy || (run && run.ok === false && !run.dismissed)) return <RunView key={selected} name={selected} inst={inst} run={run} busy={busy} />;
   if (!inst) return <Empty />;
   if (editing?.name === selected) return <EditView key={selected} inst={inst} mode={editing.mode} />;
+  if (shellShown[selected] && sessions[selected]) return <TerminalView key={selected} inst={inst} />;
   if (inst.status === "Broken") return <BrokenView key={selected} inst={inst} />;
   return <Detail key={selected} inst={inst} />;
 }

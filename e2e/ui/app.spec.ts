@@ -195,3 +195,85 @@ test("no instances: an empty state that leads to New VM", async ({ page }) => {
   await page.getByRole("main").getByRole("button", { name: "New VM" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+// The built-in terminal (ghostty-web on a canvas): its text comes from the
+// terminal's buffer, which the app exposes for tests.
+const termText = (page: Page, name: string) => page.evaluate((n) => (window as unknown as { __terminalText: (n: string) => string }).__terminalText(n), name);
+const typeIn = async (page: Page, name: string, text: string) => {
+  await page.getByRole("application", { name: `Terminal for ${name}` }).click();
+  await page.keyboard.type(text);
+  await page.keyboard.press("Enter");
+};
+
+test("the built-in terminal: a session per VM that survives switching away", async ({ page }) => {
+  await btn(page, "Open shell").click();
+  await expect(page.getByRole("application", { name: "Terminal for default" })).toBeVisible();
+  await expect.poll(() => termText(page, "default")).toContain("Welcome to the fake shell on default.");
+  await typeIn(page, "default", "uname");
+  await expect.poll(() => termText(page, "default")).toMatch(/uname\s+Linux/);
+  await expect(row(page, "default").getByLabel("Shell session open")).toBeVisible();
+  // Another instance shows its details; coming back shows the same session.
+  await row(page, "docker").click();
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await row(page, "default").click();
+  // The same terminal is back in the view (its canvas), not only its buffer.
+  await expect(page.getByRole("application", { name: "Terminal for default" }).locator("canvas")).toBeVisible();
+  expect(await termText(page, "default")).toMatch(/uname\s+Linux/);
+  // Details and back through Open shell: still the same session.
+  await btn(page, "Details").click();
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await btn(page, "Open shell").click();
+  await expect(page.getByRole("application", { name: "Terminal for default" }).locator("canvas")).toBeVisible();
+  expect(await termText(page, "default")).toMatch(/uname\s+Linux/);
+  expect((await termText(page, "default")).match(/Welcome/g)).toHaveLength(1);
+  // The PTY follows the window's size.
+  const before = await page.evaluate(`__fake.shellSize("default")`) as { cols: number };
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect.poll(async () => ((await page.evaluate(`__fake.shellSize("default")`)) as { cols: number }).cols).toBeLessThan(before.cols);
+});
+
+test("an ended session says why and can reconnect", async ({ page }) => {
+  await btn(page, "Open shell").click();
+  await expect.poll(() => termText(page, "default")).toContain("Welcome");
+  await typeIn(page, "default", "exit");
+  const ended = page.getByRole("region", { name: "Session ended" });
+  await expect(ended).toContainText("The shell exited.");
+  await expect(row(page, "default").getByLabel("Shell session open")).toHaveCount(0);
+  // The old output stays readable; Reconnect starts a new session below it.
+  expect(await termText(page, "default")).toContain("exit");
+  await btn(page, "Reconnect").click();
+  await expect(ended).toHaveCount(0);
+  await expect.poll(async () => (await termText(page, "default")).match(/Welcome/g)?.length).toBe(2);
+  await btn(page, "End session").click();
+  await expect(ended).toContainText("You ended the session.");
+  await btn(page, "Back to details").click();
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+});
+
+test("stopping the VM ends its session, without Reconnect", async ({ page }) => {
+  await btn(page, "Open shell").click();
+  await expect.poll(() => termText(page, "default")).toContain("Welcome");
+  await fake(page, `__fake.externalStatus("default", "Stopped")`);
+  await expect(page.getByRole("region", { name: "Session ended" })).toContainText("default stopped.");
+  await expect(btn(page, "Reconnect")).toHaveCount(0);
+});
+
+test("Open shell in: LimaDeck first and default; an external choice opens no session", async ({ page }) => {
+  await fake(page, `__fake.menu("settings")`);
+  const dialog = page.getByRole("dialog");
+  const radios = dialog.getByRole("radio");
+  await expect(radios.first()).toHaveAccessibleName("LimaDeck");
+  await expect(radios.first()).toHaveAttribute("aria-checked", "true");
+  await dialog.getByRole("radio", { name: "Terminal", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await btn(page, "Open shell").click();
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await expect(page.getByRole("application")).toHaveCount(0);
+});
+
+test("Open shell from the menu bar shows that VM's session", async ({ page }) => {
+  await fake(page, `__fake.menuShell("docker")`);
+  await expect(page.getByRole("application", { name: "Terminal for docker" })).toBeVisible();
+  await expect.poll(() => termText(page, "docker")).toContain("Welcome to the fake shell on docker.");
+  await expect(row(page, "docker")).toHaveAttribute("aria-current", "page");
+});

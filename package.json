@@ -29,6 +29,7 @@
     "@tauri-apps/plugin-updater": "^2.14.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "ghostty-web": "0.4.0",
     "lucide-react": "^1.86.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",

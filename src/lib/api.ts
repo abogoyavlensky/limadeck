@@ -62,6 +62,7 @@ export const api = {
   shellWrite: (name: string, data: string) => call<void>("shell_write", { name, data }),
   shellResize: (name: string, cols: number, rows: number) => call<void>("shell_resize", { name, cols, rows }),
   shellEnd: (name: string) => call<void>("shell_end", { name }),
+  openUrl: (url: string) => call<void>("open_url", { url }),
   readLog: (name: string) => call<LogLine[]>("read_log", { name }),
   reveal: (name: string) => call<void>("reveal", { name }),
   setTerminal: (terminal: TerminalId) => call<void>("set_terminal", { terminal }),

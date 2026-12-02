@@ -40,6 +40,19 @@ test("screens", async ({ page }) => {
   await page.waitForTimeout(400);
   await shot("delete");
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Open shell", exact: true }).click();
+  await page.waitForFunction(() => (window as unknown as { __terminalText: (n: string) => string }).__terminalText("default").includes("Welcome"));
+  await page.getByRole("application", { name: "Terminal for default" }).click();
+  for (const cmd of ["uname -a", "seq", "ls"]) {
+    await page.keyboard.type(cmd);
+    await page.keyboard.press("Enter");
+  }
+  await page.waitForTimeout(300);
+  await shot("terminal");
+  await page.keyboard.type("exit");
+  await page.keyboard.press("Enter");
+  await page.getByText("The shell exited.").waitFor();
+  await shot("terminal-ended");
   await page.goto("/?lima=missing");
   await page.getByText("LimaDeck needs Lima").waitFor();
   await shot("lima-missing");

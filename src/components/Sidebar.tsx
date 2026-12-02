@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, SquareTerminal } from "lucide-react";
 import { cn } from "cn";
 import { statusText } from "@/lib/format";
 import { openDialog, select, useApp } from "@/lib/store";
@@ -6,7 +6,7 @@ import { Logo } from "./Logo";
 import { StatusDot } from "./ui";
 
 export function Sidebar() {
-  const { snap, selected, info, update } = useApp();
+  const { snap, selected, info, update, sessions } = useApp();
   const mac = info?.platform === "macos";
   // Instances being created are not in Lima's list yet; show them too.
   const creating = Object.entries(snap.busy)
@@ -56,6 +56,9 @@ export function Sidebar() {
             >
               <StatusDot status={status} busy={Boolean(busy)} />
               <span className={cn("min-w-0 flex-auto truncate", current ? "font-semibold" : "font-medium")}>{name}</span>
+              {sessions[name]?.state === "live" && (
+                <SquareTerminal size={13} aria-label="Shell session open" className="flex-none text-ink-4" />
+              )}
               <span
                 className={cn(
                   "flex-none text-[12px]",

@@ -407,6 +407,7 @@ export function fakeBackend(): Backend {
       if (sh) Object.assign(sh, { cols, rows });
       return null;
     },
+    open_url: () => null,
     shell_end: ({ name }) => {
       shellExit(name as string, null, "You ended the session.");
       return null;
@@ -454,6 +455,10 @@ export function fakeBackend(): Backend {
       held = false;
       release?.();
       release = null;
+    },
+    /** Open shell from the menu bar (the backend's open_shell). */
+    menuShell(name: string) {
+      commands.open_shell({ name });
     },
     /** The fake shells' sizes, as the backend's PTYs would have them. */
     shellSize(name: string) {
