@@ -277,3 +277,12 @@ test("Open shell from the menu bar shows that VM's session", async ({ page }) =>
   await expect.poll(() => termText(page, "docker")).toContain("Welcome to the fake shell on docker.");
   await expect(row(page, "docker")).toHaveAttribute("aria-current", "page");
 });
+
+test("Open shell after a failed action shows the terminal, and a session that can't start says why", async ({ page }) => {
+  await row(page, "flaky").click();
+  await btn(page, "Start").click();
+  await expect(page.getByText("The VM did not start")).toBeVisible();
+  await fake(page, `__fake.menuShell("flaky")`);
+  await expect(page.getByRole("region", { name: "Session ended" })).toContainText("flaky is not running. Start it to open a shell.");
+  await expect(btn(page, "Reconnect")).toHaveCount(0);
+});
