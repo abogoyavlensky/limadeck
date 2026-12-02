@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use limadeck_core::Status;
@@ -22,7 +23,10 @@ use crate::state::AppState;
 
 struct Session {
     id: u64,
-    writer: Box<dyn Write + Send>,
+    /// Input for the session's writer thread: a write can block (a paste
+    /// into a shell that isn't reading), so it never happens on a command's
+    /// thread or under the sessions lock.
+    input: Sender<Vec<u8>>,
     master: Box<dyn MasterPty + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
     ended_by_user: Arc<AtomicBool>,
@@ -81,13 +85,22 @@ pub fn start(app: &AppHandle, name: &str, cols: u16, rows: u16) -> Result<u64, S
     // The child holds the only slave end now, so the reader sees EOF when it exits.
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
-    let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
+    let mut writer = pair.master.take_writer().map_err(|e| e.to_string())?;
+    let (input, inbox) = channel::<Vec<u8>>();
+    std::thread::spawn(move || {
+        // Ends when the session is dropped (the sender goes) or the PTY closes.
+        for bytes in inbox {
+            if writer.write_all(&bytes).and_then(|_| writer.flush()).is_err() {
+                break;
+            }
+        }
+    });
 
     let id = sessions.next.fetch_add(1, Ordering::Relaxed) + 1;
     let ended_by_user = Arc::new(AtomicBool::new(false));
     sessions.map.lock().unwrap().insert(
         name.to_string(),
-        Session { id, writer, master: pair.master, killer: child.clone_killer(), ended_by_user: ended_by_user.clone() },
+        Session { id, input, master: pair.master, killer: child.clone_killer(), ended_by_user: ended_by_user.clone() },
     );
 
     let app = app.clone();
@@ -132,9 +145,9 @@ fn vm_running(app: &AppHandle, name: &str) -> bool {
 
 pub fn write(app: &AppHandle, name: &str, data: &str) -> Result<(), String> {
     let sessions = app.state::<Sessions>();
-    let mut map = sessions.map.lock().unwrap();
-    let s = map.get_mut(name).ok_or("The session has ended.")?;
-    s.writer.write_all(data.as_bytes()).and_then(|_| s.writer.flush()).map_err(|e| e.to_string())
+    let map = sessions.map.lock().unwrap();
+    let s = map.get(name).ok_or("The session has ended.")?;
+    s.input.send(data.as_bytes().to_vec()).map_err(|_| "The session has ended.".to_string())
 }
 
 pub fn resize(app: &AppHandle, name: &str, cols: u16, rows: u16) -> Result<(), String> {
