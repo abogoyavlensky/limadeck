@@ -26,10 +26,9 @@ impl Terminal {
     /// Where the app bundle lives when it is installed (any one is enough).
     pub fn bundle_paths(self) -> &'static [&'static str] {
         match self {
-            Terminal::Terminal => &[
-                "/System/Applications/Utilities/Terminal.app",
-                "/Applications/Utilities/Terminal.app",
-            ],
+            Terminal::Terminal => {
+                &["/System/Applications/Utilities/Terminal.app", "/Applications/Utilities/Terminal.app"]
+            }
             Terminal::Iterm => &["/Applications/iTerm.app"],
             Terminal::Ghostty => &["/Applications/Ghostty.app"],
         }
@@ -89,10 +88,7 @@ pub fn macos_launch(terminal: Terminal, command_line: &str) -> (String, Vec<Stri
 
 /// Linux fallback (dev and CI only): the Debian alternatives terminal.
 pub fn linux_launch(command_line: &str) -> (String, Vec<String>) {
-    (
-        "x-terminal-emulator".into(),
-        vec!["-e".into(), "sh".into(), "-c".into(), command_line.into()],
-    )
+    ("x-terminal-emulator".into(), vec!["-e".into(), "sh".into(), "-c".into(), command_line.into()])
 }
 
 #[cfg(test)]
@@ -116,7 +112,10 @@ mod tests {
     fn iterm_writes_the_command_into_a_new_window() {
         let (prog, args) = macos_launch(Terminal::Iterm, "LIMA_HOME='/x y' limactl shell fx");
         assert_eq!(prog, "osascript");
-        assert!(args.iter().any(|a| a == r#"tell current session of newWindow to write text "LIMA_HOME='/x y' limactl shell fx""#));
+        assert!(
+            args.iter()
+                .any(|a| a == r#"tell current session of newWindow to write text "LIMA_HOME='/x y' limactl shell fx""#)
+        );
         assert_eq!(args.iter().filter(|a| *a == "-e").count(), 5);
     }
 

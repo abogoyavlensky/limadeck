@@ -254,8 +254,13 @@ pub fn parse_list(stdout: &str, stderr: &str) -> Result<Vec<Instance>, ParseErro
             .map(|l| serde_json::from_str(l).map_err(|e| ParseError(format!("limactl list: {e}"))))
             .collect::<Result<_, _>>()?
     };
-    let mut list: Vec<Instance> =
-        raws.into_iter().map(|r| { let e = errors.get(&r.name); r.into_instance(e) }).collect();
+    let mut list: Vec<Instance> = raws
+        .into_iter()
+        .map(|r| {
+            let e = errors.get(&r.name);
+            r.into_instance(e)
+        })
+        .collect();
     list.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(list)
 }
@@ -267,8 +272,7 @@ pub fn list_errors(stderr: &str) -> HashMap<String, Vec<String>> {
     for line in stderr.lines() {
         let fields = logfmt(line);
         let Some(msg) = fields.get("msg") else { continue };
-        let Some(name) = msg.strip_prefix("instance `").and_then(|r| r.strip_suffix("` has errors"))
-        else {
+        let Some(name) = msg.strip_prefix("instance `").and_then(|r| r.strip_suffix("` has errors")) else {
             continue;
         };
         let raw = fields.get("errors").cloned().unwrap_or_default();

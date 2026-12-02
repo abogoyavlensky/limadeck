@@ -158,7 +158,8 @@ function YamlPane({ inst }: { inst: Instance }) {
   const [original, setOriginal] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
+  // The text the last finished validation was for; anything else is still being checked.
+  const [checked, setChecked] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const seq = useRef(0);
 
@@ -175,18 +176,17 @@ function YamlPane({ inst }: { inst: Instance }) {
   useEffect(() => {
     if (original === null) return;
     const id = ++seq.current;
-    setChecking(true);
     const t = setTimeout(() => {
       api.validateYaml(text).then(
         (e) => {
           if (id !== seq.current) return;
           setError(e);
-          setChecking(false);
+          setChecked(text);
         },
         (e) => {
           if (id !== seq.current) return;
           setError(errorText(e));
-          setChecking(false);
+          setChecked(text);
         },
       );
     }, 400);
@@ -196,6 +196,7 @@ function YamlPane({ inst }: { inst: Instance }) {
   if (loadError) return <div className="flex-auto bg-canvas p-6 text-bad-ink">{loadError}</div>;
   if (original === null) return <div className="flex-auto bg-canvas" />;
   const changed = text !== original;
+  const checking = checked !== text;
   return (
     <>
       <div className="flex min-h-0 flex-auto flex-col gap-3 bg-canvas px-6 py-5">

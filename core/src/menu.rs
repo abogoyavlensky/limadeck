@@ -10,11 +10,23 @@ use crate::instance::{Instance, Status};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Item {
     /// A plain clickable item.
-    Action { id: String, label: String, enabled: bool },
+    Action {
+        id: String,
+        label: String,
+        enabled: bool,
+    },
     /// A checkbox item.
-    Check { id: String, label: String, checked: bool },
+    Check {
+        id: String,
+        label: String,
+        checked: bool,
+    },
     /// An instance row, `name — Status`, with its actions in a submenu.
-    Instance { name: String, label: String, items: Vec<Item> },
+    Instance {
+        name: String,
+        label: String,
+        items: Vec<Item>,
+    },
     /// Disabled text, e.g. "No instances".
     Note(String),
     Separator,
@@ -152,7 +164,11 @@ mod tests {
             .iter()
             .map(|i| match i {
                 Item::Action { label, enabled, .. } => {
-                    if *enabled { label.clone() } else { format!("({label})") }
+                    if *enabled {
+                        label.clone()
+                    } else {
+                        format!("({label})")
+                    }
                 }
                 Item::Check { label, checked, .. } => format!("[{}] {label}", if *checked { "x" } else { " " }),
                 Item::Instance { label, .. } => format!("> {label}"),
@@ -214,7 +230,10 @@ mod tests {
         let Item::Instance { items, .. } = &menu[0] else { panic!() };
         let ids: Vec<_> = items
             .iter()
-            .filter_map(|i| match i { Item::Action { id, .. } => parse_id(id), _ => None })
+            .filter_map(|i| match i {
+                Item::Action { id, .. } => parse_id(id),
+                _ => None,
+            })
             .collect();
         assert_eq!(
             ids,

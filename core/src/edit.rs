@@ -104,9 +104,7 @@ pub fn create_expression(fields: &Fields) -> String {
 /// editing (Lima grows disks but cannot shrink them), or `None` on create.
 pub fn check(after: &Fields, min_disk_gib: Option<f64>) -> Vec<FieldError> {
     let mut errors = Vec::new();
-    let mut err = |field: &str, message: String| {
-        errors.push(FieldError { field: field.into(), message })
-    };
+    let mut err = |field: &str, message: String| errors.push(FieldError { field: field.into(), message });
     if after.cpus < 1 {
         err("cpus", "At least 1 CPU.".into());
     }

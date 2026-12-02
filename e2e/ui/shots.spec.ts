@@ -13,9 +13,11 @@ test("screens", async ({ page }) => {
   await page.getByRole("button", { name: /^fedora/ }).click();
   await shot("broken");
   await page.getByRole("button", { name: /^ubuntu-lts/ }).click();
+  await page.evaluate("__fake.hold()");
   await page.getByRole("button", { name: "Start", exact: true }).click();
-  await page.waitForTimeout(400);
+  await page.getByText("READY").waitFor();
   await shot("starting");
+  await page.evaluate("__fake.release()");
   await page.getByRole("button", { name: /^flaky/ }).click();
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.getByText("The VM did not start").waitFor();

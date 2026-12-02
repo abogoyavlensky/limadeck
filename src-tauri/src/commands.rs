@@ -89,7 +89,10 @@ pub fn app_info(app: AppHandle, st: State<'_, AppState>) -> AppInfo {
         home: std::env::var("HOME").unwrap_or_default(),
         platform: std::env::consts::OS,
         updates_enabled: !updates_off && !cfg!(debug_assertions) && cfg!(target_os = "macos"),
-        terminals: crate::terminal::installed().into_iter().map(|t| TerminalChoice { id: t, label: t.label() }).collect(),
+        terminals: crate::terminal::installed()
+            .into_iter()
+            .map(|t| TerminalChoice { id: t, label: t.label() })
+            .collect(),
         terminal: st.settings.lock().unwrap().terminal,
         open_at_login: app.autolaunch().is_enabled().unwrap_or(false),
     }
@@ -234,7 +237,10 @@ pub fn save_edit(app: AppHandle, name: String, fields: Fields) -> Res<()> {
     let expr = expr.ok_or("Nothing changed.")?;
     let edit_step = Step::Limactl(lc::edit(&name, &expr));
     let (action, steps) = if inst.status == Status::Running {
-        (Action::SaveAndRestart, vec![Step::Limactl(lc::stop(&name, false)), edit_step, Step::Limactl(lc::start(&name))])
+        (
+            Action::SaveAndRestart,
+            vec![Step::Limactl(lc::stop(&name, false)), edit_step, Step::Limactl(lc::start(&name))],
+        )
     } else {
         (Action::Edit, vec![edit_step])
     };
@@ -289,7 +295,11 @@ pub fn reveal(app: AppHandle, name: String) -> Res<()> {
     let log = dir.join("ha.stderr.log");
     let mut cmd = if cfg!(target_os = "macos") {
         let mut c = std::process::Command::new("open");
-        if log.exists() { c.arg("-R").arg(&log) } else { c.arg(&dir) };
+        if log.exists() {
+            c.arg("-R").arg(&log)
+        } else {
+            c.arg(&dir)
+        };
         c
     } else {
         let mut c = std::process::Command::new("xdg-open");

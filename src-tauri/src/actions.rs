@@ -30,7 +30,10 @@ pub enum Step {
     Limactl(Vec<String>),
     /// Validate `text` with `limactl validate` and write it as the
     /// instance's `lima.yaml` (the YAML editor; see docs/ROADMAP.md).
-    WriteYaml { dir: PathBuf, text: String },
+    WriteYaml {
+        dir: PathBuf,
+        text: String,
+    },
 }
 
 pub struct Job {
@@ -80,13 +83,8 @@ fn step_display(step: &Step) -> String {
 /// once if another action holds the lock or Lima is unusable.
 pub fn spawn(app: &AppHandle, job: Job) -> Result<(), String> {
     let st = app.state::<AppState>();
-    let limactl = st
-        .lima
-        .read()
-        .unwrap()
-        .usable_path()
-        .map(String::from)
-        .ok_or_else(|| "Lima is not available.".to_string())?;
+    let limactl =
+        st.lima.read().unwrap().usable_path().map(String::from).ok_or_else(|| "Lima is not available.".to_string())?;
     {
         let mut busy = st.busy.lock().unwrap();
         if let Some(current) = busy.get(&job.name) {
@@ -154,7 +152,9 @@ async fn run(app: &AppHandle, limactl: &str, job: &Job) -> Finished {
             .find(|i| i.name == job.name)
             .map(|i| PathBuf::from(&i.dir));
         match (job.action, dir) {
-            (Action::Start | Action::Restart | Action::SaveAndRestart, Some(dir)) => read_log_tail(&dir, 40),
+            (Action::Start | Action::Restart | Action::SaveAndRestart, Some(dir)) => {
+                host_agent_log(&dir, error.as_deref().is_some_and(points_at_host_agent)).await
+            }
             _ => Vec::new(),
         }
     };
@@ -163,8 +163,8 @@ async fn run(app: &AppHandle, limactl: &str, job: &Job) -> Finished {
     }
     // limactl's own message for a host agent that died is generic
     // ("exiting, status=..."); the host agent's last fatal line says why.
-    let error = match (&error, log.iter().rev().find(|(level, _)| level == "fatal" || level == "error")) {
-        (Some(e), Some((_, cause))) if e.starts_with("exiting") || e.contains("ha.stderr.log") => Some(cause.clone()),
+    let error = match (&error, last_failure(&log)) {
+        (Some(e), Some(cause)) if points_at_host_agent(e) => Some(cause.to_string()),
         _ => error,
     };
     Finished { name: job.name.clone(), action: job.action, ok, error, log, origin: job.origin }
@@ -230,6 +230,30 @@ async fn write_yaml(limactl: &str, dir: &Path, text: &str) -> Result<(), String>
 }
 
 /// The last `n` non-debug lines of the instance's `ha.stderr.log`.
+fn points_at_host_agent(error: &str) -> bool {
+    error.starts_with("exiting") || error.contains("ha.stderr.log")
+}
+
+fn last_failure(log: &[(String, String)]) -> Option<&str> {
+    log.iter().rev().find(|(level, _)| level == "fatal" || level == "error").map(|(_, msg)| msg.as_str())
+}
+
+/// The tail of `ha.stderr.log` after a failed start. The host agent reports
+/// "exiting" (which ends `limactl start`) before it writes its fatal line, so
+/// when limactl's error points at the log, wait briefly for the cause to land.
+/// Lima truncates the log at each start, so a cause found here is this run's.
+async fn host_agent_log(dir: &Path, wait_for_cause: bool) -> Vec<(String, String)> {
+    let mut log = read_log_tail(dir, 40);
+    for _ in 0..20 {
+        if !wait_for_cause || last_failure(&log).is_some() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        log = read_log_tail(dir, 40);
+    }
+    log
+}
+
 pub fn read_log_tail(dir: &Path, n: usize) -> Vec<(String, String)> {
     std::fs::read_to_string(dir.join("ha.stderr.log")).map(|t| instance::log_tail(&t, n)).unwrap_or_default()
 }
@@ -237,10 +261,5 @@ pub fn read_log_tail(dir: &Path, n: usize) -> Vec<(String, String)> {
 fn notify_failure(app: &AppHandle, f: &Finished) {
     *app.state::<AppState>().pending_select.lock().unwrap() = Some(f.name.clone());
     let body = f.error.clone().unwrap_or_else(|| "See LimaDeck for the output.".into());
-    let _ = app
-        .notification()
-        .builder()
-        .title(format!("Couldn't {} {}", f.action.verb(), f.name))
-        .body(body)
-        .show();
+    let _ = app.notification().builder().title(format!("Couldn't {} {}", f.action.verb(), f.name)).body(body).show();
 }

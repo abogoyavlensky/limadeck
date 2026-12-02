@@ -23,6 +23,7 @@ test("lists instances and shows the selected one", async ({ page }) => {
 
 test("start streams output, pauses actions, and returns to the details", async ({ page }) => {
   await row(page, "ubuntu-lts").click();
+  await fake(page, "__fake.hold()");
   await btn(page, "Start").click();
   await expect(row(page, "ubuntu-lts")).toContainText("Starting…");
   await expect(page.getByText("Actions are paused until the start finishes")).toBeVisible();
@@ -32,6 +33,8 @@ test("start streams output, pauses actions, and returns to the details", async (
   await row(page, "default").click();
   await expect(btn(page, "Stop")).toBeEnabled();
   await row(page, "ubuntu-lts").click();
+  await expect(page.getByText("Actions are paused until the start finishes")).toBeVisible();
+  await fake(page, "__fake.release()");
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible({ timeout: 5000 });
   await expect(row(page, "ubuntu-lts")).toContainText("Running");
   await expect(btn(page, "Open shell")).toBeVisible();
@@ -72,8 +75,10 @@ test("the edit form shows the command and saves with a restart when running", as
   await page.getByLabel("Mount path 2").fill("relative/path");
   await expect(page.getByText("Use an absolute path or one starting with ~.")).toBeVisible();
   await btn(page, "Remove mount 2").click();
+  await fake(page, "__fake.hold()");
   await btn(page, "Save and restart").click();
   await expect(row(page, "default")).toContainText("Restarting…");
+  await fake(page, "__fake.release()");
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible({ timeout: 8000 });
   await expect(page.getByText("120 GiB")).toBeVisible();
   await expect(page.getByText("~/code/limadeck")).toHaveCount(0);

@@ -22,9 +22,8 @@ impl fmt::Display for Version {
 /// Parses `limactl version 2.3.0` (or a bare `2.3.0`, `v2.3.0-beta.1`,
 /// `2.3.0-12-gabcdef`). Pre-release and build suffixes are ignored.
 pub fn parse(output: &str) -> Option<Version> {
-    let word = output
-        .split_whitespace()
-        .find(|w| w.trim_start_matches('v').starts_with(|c: char| c.is_ascii_digit()))?;
+    let word =
+        output.split_whitespace().find(|w| w.trim_start_matches('v').starts_with(|c: char| c.is_ascii_digit()))?;
     let core = word.trim_start_matches('v');
     let core = core.split(['-', '+']).next()?;
     let mut parts = core.split('.').map(|p| p.parse::<u32>());

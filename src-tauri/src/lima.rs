@@ -98,7 +98,7 @@ pub fn find_limactl() -> Option<PathBuf> {
         let p = PathBuf::from(p);
         return is_executable(&p).then_some(p);
     }
-    let path_dirs = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_else(Vec::new);
+    let path_dirs = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).unwrap_or_default();
     path_dirs.into_iter().chain(extra_dirs()).map(|d| d.join("limactl")).find(|p| is_executable(p))
 }
 
@@ -137,10 +137,7 @@ pub struct Output {
 }
 
 pub async fn run(limactl: &str, args: &[String]) -> Result<Output, String> {
-    let out = command(limactl, args)
-        .output()
-        .await
-        .map_err(|e| format!("could not run {limactl}: {e}"))?;
+    let out = command(limactl, args).output().await.map_err(|e| format!("could not run {limactl}: {e}"))?;
     Ok(Output {
         ok: out.status.success(),
         stdout: String::from_utf8_lossy(&out.stdout).into_owned(),

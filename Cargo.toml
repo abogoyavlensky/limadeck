@@ -17,3 +17,10 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# Smaller, faster debug builds: line tables for our crates, none for deps.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

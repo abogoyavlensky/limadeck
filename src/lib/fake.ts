@@ -127,6 +127,10 @@ export function fakeBackend(): Backend {
     );
   };
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  // While held, jobs stop before their last step, so tests can look at a run in progress.
+  let held = false;
+  let release: (() => void) | null = null;
+  const holdPoint = () => (held ? new Promise<void>((r) => (release = r)) : Promise.resolve());
 
   async function job(
     name: string,
@@ -147,6 +151,7 @@ export function fakeBackend(): Backend {
         t += 1;
         emit("action-output", { name, level: text.startsWith("$") ? "step" : "info", text: text.replace("%t", String(t).padStart(4, "0")) });
       }
+      await holdPoint();
       await sleep(step);
       const error = outcome();
       if (error) emit("action-output", { name, level: "error", text: error });
@@ -361,6 +366,15 @@ export function fakeBackend(): Backend {
     },
     select(name: string) {
       emit("select-instance", name);
+    },
+    /** Hold jobs before they finish until `release()`. */
+    hold() {
+      held = true;
+    },
+    release() {
+      held = false;
+      release?.();
+      release = null;
     },
     fixLima() {
       (window as unknown as { __fakeLimaFixed?: boolean }).__fakeLimaFixed = true;

@@ -8,11 +8,8 @@ pub fn format_bytes(bytes: u64) -> String {
     if bytes == 0 {
         return "0".into();
     }
-    let (value, unit) = if bytes >= GIB {
-        (bytes as f64 / GIB as f64, "GiB")
-    } else {
-        (bytes as f64 / MIB as f64, "MiB")
-    };
+    let (value, unit) =
+        if bytes >= GIB { (bytes as f64 / GIB as f64, "GiB") } else { (bytes as f64 / MIB as f64, "MiB") };
     if (value - value.round()).abs() < 0.05 {
         format!("{} {unit}", value.round() as u64)
     } else {
@@ -28,11 +25,7 @@ pub fn bytes_to_gib(bytes: u64) -> f64 {
 
 /// A Lima size string for `--set`: `"4GiB"`, `"1.5GiB"`.
 pub fn gib_string(gib: f64) -> String {
-    if (gib - gib.round()).abs() < f64::EPSILON {
-        format!("{}GiB", gib.round() as u64)
-    } else {
-        format!("{gib}GiB")
-    }
+    if (gib - gib.round()).abs() < f64::EPSILON { format!("{}GiB", gib.round() as u64) } else { format!("{gib}GiB") }
 }
 
 #[cfg(test)]

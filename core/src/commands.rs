@@ -113,9 +113,7 @@ pub fn shell(name: &str) -> Vec<String> {
 
 /// Quotes `s` for a POSIX shell, leaving plain words alone.
 pub fn shell_quote(s: &str) -> String {
-    if !s.is_empty()
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c))
-    {
+    if !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_./:=@%+,".contains(c)) {
         s.to_string()
     } else {
         format!("'{}'", s.replace('\'', r"'\''"))
@@ -124,10 +122,7 @@ pub fn shell_quote(s: &str) -> String {
 
 /// `limactl edit default --set '.cpus = 6'`, as the user would type it.
 pub fn display(args: &[String]) -> String {
-    std::iter::once("limactl".to_string())
-        .chain(args.iter().map(|a| shell_quote(a)))
-        .collect::<Vec<_>>()
-        .join(" ")
+    std::iter::once("limactl".to_string()).chain(args.iter().map(|a| shell_quote(a))).collect::<Vec<_>>().join(" ")
 }
 
 /// The command line a terminal runs for Open shell: the absolute `limactl`

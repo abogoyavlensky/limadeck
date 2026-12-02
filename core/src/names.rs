@@ -10,11 +10,9 @@ pub fn check_new_name(name: &str, existing: &[&str]) -> Option<String> {
         return Some("Use at most 50 characters.".into());
     }
     if !valid(name) {
-        return Some(
-            "Use letters, digits, and single '-', '_' or '.' between them.".into(),
-        );
+        return Some("Use letters, digits, and single '-', '_' or '.' between them.".into());
     }
-    if existing.iter().any(|e| *e == name) {
+    if existing.contains(&name) {
         return Some(format!("An instance named {name} already exists."));
     }
     None
