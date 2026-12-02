@@ -48,18 +48,10 @@ separate Go component later.
 
 ### v1 — VM manager
 
-- **List** instances with status (`Running`, `Stopped`, `Broken`, plus Broken's error details).
-- **Detail view:** mounts (path, writable), port forwards, CPUs, memory, disk, VM type,
-  architecture, SSH address.
-- **Start / stop / restart** with streamed `--progress` output, and `ha.stderr.log` shown on failure.
-- **Edit:** a form for common fields (CPUs, memory, disk, mounts) applied via
-  `limactl edit --set`, plus an "Edit YAML" fallback. Offer a restart when the VM is running.
-- **Delete** with name confirmation. `--force` for running VMs, and respect `limactl protect`.
-- **Create from template:** a picker (`template:default`, `docker`, `ubuntu`, ...) plus name,
-  CPUs, memory, disk, and mounts.
-- **Open shell:** run `limactl shell <name>` in the user's terminal (Terminal, iTerm, Ghostty).
-- **Menu bar:** running VMs with status, start/stop, and open shell.
-- Block concurrent actions on an instance that is mid-start or mid-stop.
+List, inspect, start/stop/restart, create, edit (form and YAML), and delete Lima instances,
+open a shell in the user's terminal, and control VMs from the menu bar. Shipped as a signed
+macOS app through a Homebrew cask and a DMG. Phases, decisions and product rules are in
+[ROADMAP.md](ROADMAP.md).
 
 ### v2 — Agent sandboxes
 
@@ -82,12 +74,10 @@ separate Go component later.
 
 ## Open questions
 
-- Use the user's Homebrew `limactl` or bundle a pinned one as a Tauri sidecar? Current lean: the
-  user's install, with a version check.
 - Does `limactl snapshot` work with the VZ driver, the macOS default? If not, use
   `limactl clone` of a stopped instance for checkpoints.
-- Exact `limactl list --json` format: one JSON object per line rather than an array? Does it
-  include the resolved config?
 - Exact `--sync` semantics: which directory, how conflicts are handled, and how confirmation works
   without a TTY.
-- Frontend framework for Tauri (React, Svelte, Solid, ...).
+
+Settled for v1 (see [ROADMAP.md](ROADMAP.md)): the user's own `limactl` with a version check
+rather than a bundled sidecar, and a React + Vite frontend.
