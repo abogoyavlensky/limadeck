@@ -155,8 +155,12 @@ export function fakeBackend(): Backend {
       await sleep(step);
       const error = outcome();
       if (error) emit("action-output", { name, level: "error", text: error });
+      // As in actions.rs: limactl's generic host agent exit is replaced by the
+      // host agent's own last fatal or error line.
+      const cause = [...log].reverse().find(([level]) => level === "fatal" || level === "error")?.[1];
+      const shown = error && cause && /^exiting|ha\.stderr\.log/.test(error) ? cause : error;
       delete busy[name];
-      emit("action-finished", { name, action, ok: !error, error, log: error ? log : [], origin: "window" });
+      emit("action-finished", { name, action, ok: !error, error: shown, log: error ? log : [], origin: "window" });
       publish();
     })();
   }

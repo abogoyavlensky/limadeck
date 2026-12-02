@@ -2,13 +2,16 @@
 
 - `ui/`: Playwright tests of the frontend against the fake backend
   (`src/lib/fake.ts`). `npm run e2e:ui`.
-- `app/`: end-to-end tests of the real app. The release binary runs under
-  Xvfb, Selenium drives it through `tauri-driver` and `WebKitWebDriver`, and
-  every action goes to real `limactl`, which boots real VMs under QEMU with
-  KVM. They cover the roadmap's "done when" checks that can run on Linux:
-  live status from terminal changes, create, start, stop, restart, the edit
-  form, the YAML editor, Broken instances, a failed start, delete, and the
-  missing-Lima screen.
+- `app/`: end-to-end tests of the real app. The app binary (a debug build
+  with the frontend embedded) runs under Xvfb, Selenium drives it through
+  `tauri-driver` and `WebKitWebDriver`, and every action goes to real
+  `limactl`, which boots real VMs under QEMU with KVM. They cover the
+  roadmap's "done when" checks that can run on Linux: live status from
+  terminal changes, create, start, stop, restart, two instances driven at
+  once, the edit form (stopped, and Save and restart on a running VM), the
+  YAML editor, Broken instances, a failed start, delete, and the missing-Lima
+  screen. Force stop, protected instances, deleting a running VM and Open
+  shell are covered only by the UI tests against the fake backend.
 
 `dev.sh` runs a command in the dev container defined by `Dockerfile`
 (WebKitGTK 4.1, webkit2gtk-driver, Xvfb, QEMU, OVMF, Lima, Rust, Node). The

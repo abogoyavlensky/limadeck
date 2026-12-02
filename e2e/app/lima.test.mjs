@@ -9,19 +9,20 @@ import { cleanup, limactl, readYaml, status, writeYaml } from "./lima.mjs";
 const BOOT = 240_000;
 const UI = "e2e-ui";
 const CLI = "e2e-cli";
+const TWO = "e2e-two";
 let driver;
 
 const output = By.xpath("//*[@role='log' and @aria-label='Output']");
 const general = text("General", "h2");
 
 before(async () => {
-  cleanup(UI, CLI);
+  cleanup(UI, CLI, TWO);
   driver = await launch();
 });
 
 after(async () => {
   await driver?.quit();
-  cleanup(UI, CLI);
+  cleanup(UI, CLI, TWO);
 });
 
 test("phase 0: finds Lima and starts with no instances", async () => {
@@ -124,9 +125,23 @@ test("phase 1: a running VM saved from the form restarts with the change", async
   assert.match(readYaml(UI), /^cpus: 1$/m);
 });
 
-test("phase 1: restart from the header", async () => {
+test("phase 1: restart from the header, while a second VM is edited meanwhile", async () => {
+  limactl("create", "--tty=false", `--name=${TWO}`, "--cpus=1", "--memory=1", "--disk=3", "--mount-none", "template:alpine");
+  await waitText(driver, row(TWO), /Stopped/, 5_000);
+  await click(driver, row(UI));
   await click(driver, button("Restart"));
   await waitText(driver, row(UI), /Restarting…/, 5_000);
+  // Two instances at once: the restart doesn't block the other VM.
+  await click(driver, row(TWO));
+  await click(driver, button("Edit"));
+  await fill(driver, label("CPUs"), 2);
+  await click(driver, button("Save"));
+  await waitFor(driver, general, 30_000);
+  assert.match(readYaml(TWO), /^cpus: 2$/m);
+  assert.match(await textOf(driver, await driver.findElement(row(UI))), /Restarting…/, "e2e-ui is still restarting");
+  limactl("delete", "--force", TWO);
+  await waitGone(driver, row(TWO), 5_000);
+  await click(driver, row(UI));
   await waitText(driver, row(UI), /Running/, BOOT);
   assert.equal(status(UI), "Running");
   await click(driver, button("Stop"));

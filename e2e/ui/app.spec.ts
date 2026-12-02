@@ -44,9 +44,13 @@ test("a failed start explains why and offers next steps", async ({ page }) => {
   await row(page, "flaky").click();
   await btn(page, "Start").click();
   await expect(page.getByText("The VM did not start")).toBeVisible();
-  await expect(page.getByRole("alert").or(page.getByRole("region", { name: "Error" }))).toContainText("exiting");
+  // The error names the host agent's cause, not limactl's generic "exiting"
+  // (which stays in the output).
+  await expect(page.getByRole("region", { name: "Error" })).toContainText("could not find firmware");
+  await expect(page.getByRole("region", { name: "Error" })).not.toContainText("exiting");
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("exiting, status=");
   await expect(page.getByText("ha.stderr.log · last lines")).toBeVisible();
-  await expect(page.getByText("could not find firmware")).toBeVisible();
+  await expect(page.getByText("FATA could not find firmware")).toBeVisible();
   await expect(btn(page, "Try again")).toBeVisible();
   await expect(btn(page, "Edit YAML")).toBeVisible();
   await btn(page, "Back to details").click();
