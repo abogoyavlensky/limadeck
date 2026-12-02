@@ -8,7 +8,7 @@ Each phase below is one shape in `docs/shapes/` and one PR. Tick items as they s
 
 **Status (2026-12-02):** every item is implemented and the Linux end-to-end suite passes against
 real Lima. What only a Mac can prove is still open: the title bar, the real menu bar, the
-terminals, signing and notarization, the cask and DMG installs, and a real update. See each
+external terminals, signing and notarization, the cask and DMG installs, and a real update. See each
 phase's "Done when". Rules that
 later work must keep honouring go under [Product rules](#product-rules).
 
@@ -59,6 +59,10 @@ packaging and signing scripts, and Tauri's updater replaces Quel's Wails updater
 - **The app needs no network** except to check for updates.
 - **Saving a running VM restarts it.** `limactl edit` refuses running instances, so saving the
   form or the YAML of a running VM is stop → save → start, labelled "Save and restart".
+- **A shell is a session of the instance, not of the window.** The built-in terminal keeps one
+  `limactl shell` session per running VM, with its scrollback, while the user moves between
+  instances and screens or hides the window. Quitting ends the sessions, never the VMs. An
+  ended session says why and stays readable.
 - **Closing the window is not quitting.** With the menu bar icon up, closing the window hides
   it; Quit (menu bar menu, app menu or Cmd+Q) ends the app. Without a menu bar icon (a Linux
   desktop with no tray host), closing quits, so the app is never unreachable.
@@ -101,8 +105,10 @@ fixture-driven tests and Playwright against Vite with Tauri's IPC mocked. Anythi
       and the actions that still make sense (start, edit, delete).
 - [x] A failed start stays on its output with the error highlighted, not a silent return to
       Stopped.
-- [x] Open shell runs `limactl shell <name>` in the user's terminal: Terminal, iTerm or
-      Ghostty. Only installed terminals are offered, Terminal is the default, and the choice is
+- [x] Open shell runs `limactl shell <name>` in LimaDeck's built-in terminal (ghostty-web
+      over a PTY; added by `docs/shapes/2026-12-02-1625-embedded-terminal.md`) or in the user's
+      terminal: Terminal, iTerm or Ghostty. Only installed terminals are offered, LimaDeck is
+      the default, and the choice is
       remembered.
 
 **Done when:** on a real VZ instance, start, stop, restart and open shell all work, a failed

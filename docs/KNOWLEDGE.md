@@ -39,6 +39,22 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   the 6.0 that Wails v3 uses.
 - `TrayIconBuilder::icon_as_template` is deprecated; use `icon_templated`.
 
+## ghostty-web (0.4.0)
+
+- It inlines its WASM as a data URL, `fetch`es it, then compiles it, so the
+  CSP needs `connect-src data:` as well as `script-src 'wasm-unsafe-eval'`.
+- Cmd+click on a link calls `window.open`, which a Tauri webview ignores.
+  `src/lib/shells.ts` routes http(s) URLs to the `open_url` command.
+- It draws on a canvas: read text with
+  `term.buffer.active.getLine(y).translateToString(true)`, not from the DOM.
+- `\x1b[?1049l` (leave the alternate screen) also restores the saved cursor.
+  Sent on the normal screen, it moves the cursor up and new output overwrites
+  the scrollback. Check `term.buffer.active.type === "alternate"` first.
+- A terminal that is moved between views (to keep its scrollback) must be
+  detached only by the attach that still owns it. React's dev-mode double
+  effects otherwise let an older cleanup remove the terminal from the view
+  while its buffer still looks fine to tests.
+
 ## Tests
 
 - tauri-driver needs `WebKitWebDriver` (`webkit2gtk-driver`) and a display;

@@ -49,7 +49,7 @@ separate Go component later.
 ### v1 — VM manager
 
 List, inspect, start/stop/restart, create, edit (form and YAML), and delete Lima instances,
-open a shell in the user's terminal, and control VMs from the menu bar. Shipped as a signed
+open a shell in the built-in terminal or the user's own, and control VMs from the menu bar. Shipped as a signed
 macOS app through a Homebrew cask and a DMG. Phases, decisions and product rules are in
 [ROADMAP.md](ROADMAP.md).
 
@@ -70,7 +70,8 @@ macOS app through a Homebrew cask and a DMG. Phases, decisions and product rules
 - Checkpoint before an agent run, using snapshots or clones.
 - A network egress allowlist for sandboxes. Lima doesn't provide one, so it would need a proxy
   or firewall rules set up during provisioning.
-- Embedded terminal (xterm.js), template gallery, extra disks, clone, rename.
+- Template gallery, extra disks, clone, rename. (The embedded terminal shipped in v1, with
+  ghostty-web.)
 
 ## Open questions
 

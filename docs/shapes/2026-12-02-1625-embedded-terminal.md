@@ -1,6 +1,6 @@
 # Shape: Built-in terminal with ghostty-web
 
-**Status: in progress on `v1` · 6/6** · base `1d7937c` · 2026-12-02
+**Status: done on `v1`, not pushed** · base `1d7937c` · 2026-12-02
 
 Origin: a discussion on 2026-12-02 on whether LimaDeck could use libghostty in-app.
 It pulls VISION's "Embedded terminal" from Later into the v1 PR on branch `v1`.
@@ -112,4 +112,54 @@ VM's status, with Ghostty's terminal engine doing the work.
 
 ## Result
 
-_Filled in by `impl`: what shipped, deviations from this shape, owner checks still to do, follow-ups (with backlog paths), and one line on what this shape could have said better._
+**Shipped.** Open shell defaults to LimaDeck's own terminal: `limactl shell <name>` in a PTY
+in the Rust backend (`pty.rs`, portable-pty), drawn by ghostty-web 0.4.0, which is loaded on
+first use. There is one session per running VM. It keeps its scrollback across instances,
+screens and a hidden window, and the sidebar marks it while it is live. An ended session
+explains itself and offers Reconnect. Settings lists LimaDeck first; the external terminals
+remain. The menu bar's Open shell opens the same session.
+
+**Deviations**
+- `connect-src data:` in the CSP, alongside `'wasm-unsafe-eval'`: ghostty-web fetches its
+  inlined WASM.
+- A new `open_url` command for Cmd+click on links, because `window.open` does nothing in a
+  webview.
+- Writes to the PTY go through a writer thread, so a blocked paste can't stall the app (from
+  review).
+- Reconnect resets leftover terminal modes. It leaves the alternate screen only when it is
+  active, because sending that unconditionally overwrote the scrollback; the real-Lima suite
+  caught it.
+
+**Verified**
+- `npm run e2e:ui`: 19 tests, six of them for the terminal.
+- `e2e/dev.sh e2e/app/run.sh`: 12 of 12, plus the no-Lima test, against real Lima 2.3. On the
+  running VM, `uname -s` answers `Linux`, `exit` ends the session, Reconnect starts a new one,
+  and `limactl stop` ends the session rather than hanging it. I checked the screenshots
+  (`E2E_SHOTS`) by eye.
+- Codex reviewed each checkpoint and the whole diff. Every finding is fixed or recorded in the
+  commits.
+
+**Owner checks (Mac)**
+- Typing feel, IME and dead keys.
+- Cmd+C and Cmd+V through the app's Edit menu.
+- `vi` and `top` at full screen, and Reconnect after quitting `vi` mid-session.
+- Retina font rendering.
+- The menu bar opening a session with the window closed.
+- `'wasm-unsafe-eval'` support in macOS 13's WebKit. If it's missing, the terminal shows "The
+  terminal could not load"; the fallback is `@xterm/xterm`.
+
+**Follow-ups**
+- A VM stopped from outside the app reads "The connection to <name> closed.", because the
+  status lags behind ssh closing. Re-checking the status briefly before choosing the reason
+  would say "<name> stopped." This is minor and not filed: the repo has no backlog yet.
+
+**New in KNOWLEDGE.md**
+- ghostty-web's CSP needs.
+- Links and `window.open`.
+- Reading the canvas text.
+- The owner token for moving terminals between views.
+- The alternate-screen cursor trap.
+
+**What the shape could have said better:** the CSP decision should have been "whatever
+ghostty-web's loader needs", not "nothing broader". The exact loader is a fact to check, not
+to decide in advance.

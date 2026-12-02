@@ -3,7 +3,8 @@
 A desktop app for [Lima](https://lima-vm.io) virtual machines on macOS: see
 every instance and its status, start and stop them with live output, create
 VMs from Lima's templates, edit them with a form or as YAML, open a shell in
-your terminal, and control everything from the menu bar.
+LimaDeck's built-in terminal (Ghostty's engine) or your own, and control
+everything from the menu bar.
 
 LimaDeck drives your own `limactl`. VMs keep running when you close or quit
 the app, and anything you do with `limactl` in a terminal shows up in the
@@ -14,6 +15,7 @@ app right away.
 <p>
   <img src="docs/screenshots/starting.png" width="49%" alt="Starting a VM with limactl's output streamed">
   <img src="docs/screenshots/edit-yaml.png" width="49%" alt="Editing the instance YAML, checked by limactl validate">
+  <img src="docs/screenshots/terminal.png" width="49%" alt="A shell in the VM in LimaDeck's built-in terminal">
 </p>
 
 ## Install
@@ -52,7 +54,11 @@ when you click Update.
   delete the instance.
 - **Delete** with the name typed to confirm. Protected instances are never
   deleted.
-- **Open shell** in Terminal, iTerm or Ghostty.
+- **Open shell** in the built-in terminal: `limactl shell` in the window, one
+  session per VM that keeps its scrollback while you look at other VMs, drawn
+  by [ghostty-web](https://github.com/coder/ghostty-web) (Ghostty's terminal
+  engine compiled to WebAssembly). Or choose Terminal, iTerm or Ghostty in
+  Settings.
 - **Menu bar:** every instance with its status and actions, Open at Login,
   and notifications when an action started there fails.
 

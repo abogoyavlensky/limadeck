@@ -24,7 +24,7 @@ frontend in `src/`.
 | `npm run dev` | the UI in a browser with the fake backend (`?lima=missing`, `?instances=none`) |
 | `npm run tauri dev` | the app with hot reload |
 | `node scripts/icons.mjs` | regenerate the app and menu bar icons |
-| `SHOTS=<dir> npx playwright test shots` | render every screen into `<dir>` (the README uses `main`, `starting` and `edit-yaml` in `docs/screenshots/`) |
+| `SHOTS=<dir> npx playwright test shots` | render every screen into `<dir>` (the README uses `main`, `starting`, `edit-yaml` and `terminal` in `docs/screenshots/`) |
 
 ## Rules that bite
 
@@ -40,7 +40,10 @@ frontend in `src/`.
 - Logic the tray, terminal or forms depend on lives in `core/` as pure
   functions with tests: the menu bar can't be clicked in tests, and Lima's
   output formats are pinned by fixtures in `core/tests/fixtures/`.
-- macOS-only code (`appmenu.rs`, title bar, terminals) stays behind
+- The built-in terminal's text is on a canvas: tests read it from the
+  terminal buffer (`window.__terminalText(name)`), and the fake backend's echo
+  shell answers `uname`, `seq` and `exit`.
+- macOS-only code (`appmenu.rs`, title bar, external terminals) stays behind
   `cfg(target_os = "macos")` so the Linux build and tests stay clean.
 - Never commit the updater private key; only its public key is in
   `tauri.conf.json`.
