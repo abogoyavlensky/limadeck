@@ -235,6 +235,7 @@ test("the built-in terminal: a session per VM that survives switching away", asy
 test("an ended session says why and can reconnect", async ({ page }) => {
   await btn(page, "Open shell").click();
   await expect.poll(() => termText(page, "default")).toContain("Welcome");
+  await typeIn(page, "default", "uname");
   await typeIn(page, "default", "exit");
   const ended = page.getByRole("region", { name: "Session ended" });
   await expect(ended).toContainText("The shell exited.");
@@ -244,6 +245,8 @@ test("an ended session says why and can reconnect", async ({ page }) => {
   await btn(page, "Reconnect").click();
   await expect(ended).toHaveCount(0);
   await expect.poll(async () => (await termText(page, "default")).match(/Welcome/g)?.length).toBe(2);
+  // The new session starts below the old output, which is untouched and in order.
+  expect(await termText(page, "default")).toMatch(/Welcome[\s\S]*uname\s+Linux[\s\S]*exit\s*\n[\s\S]*Welcome[\s\S]*\$\s*$/);
   await btn(page, "End session").click();
   await expect(ended).toContainText("You ended the session.");
   await btn(page, "Back to details").click();

@@ -94,14 +94,19 @@ export function endSession(name: string) {
   void api.shellEnd(name);
 }
 
-// What a program in the last session may have left switched on: the
-// alternate screen, mouse reporting, application cursor keys, bracketed
-// paste, a hidden cursor, colours. The scrollback stays.
-const RESET_MODES = "\x1b[?1049l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1l\x1b[?2004l\x1b[?25h\x1b[0m\r\n";
+// What a program in the last session may have left switched on: mouse
+// reporting, application cursor keys, bracketed paste, a hidden cursor,
+// colours. The scrollback stays.
+const RESET_MODES = "\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1l\x1b[?2004l\x1b[?25h\x1b[0m\r\n";
+// Leaving the alternate screen also restores the saved cursor, so it is sent
+// only when a full-screen program left it on: on the normal screen it would
+// move the cursor up and the new session would overwrite the old output.
+const LEAVE_ALT_SCREEN = "\x1b[?1049l";
 
 /** A new session in the same terminal, below the old output. */
 export function reconnect(name: string) {
-  terms.get(name)?.term.write(RESET_MODES);
+  const term = terms.get(name)?.term;
+  if (term) term.write((term.buffer.active.type === "alternate" ? LEAVE_ALT_SCREEN : "") + RESET_MODES);
   setSession(name, { id: null, state: "connecting", reason: null });
 }
 
