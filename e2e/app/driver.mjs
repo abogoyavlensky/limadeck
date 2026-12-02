@@ -57,6 +57,19 @@ export async function waitText(driver, locator, re, timeout = 10_000) {
   }
 }
 
+/** Waits for the built-in terminal's text (its buffer; the canvas has none) to match. */
+export async function waitTerminal(driver, name, re, timeout = 10_000) {
+  let last = "";
+  try {
+    await driver.wait(async () => {
+      last = await driver.executeScript("return window.__terminalText ? window.__terminalText(arguments[0]) : ''", name);
+      return re.test(last);
+    }, timeout);
+  } catch (e) {
+    throw new Error(`Timed out after ${timeout} ms: terminal for ${name} !~ ${re}\n--- terminal ---\n${last.slice(-1500)}`, { cause: e });
+  }
+}
+
 export async function click(driver, locator, timeout = 10_000) {
   const el = await waitFor(driver, locator, timeout);
   await driver.wait(until.elementIsEnabled(el), timeout);

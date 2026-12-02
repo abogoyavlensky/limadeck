@@ -9,9 +9,13 @@
   roadmap's "done when" checks that can run on Linux: live status from
   terminal changes, create, start, stop, restart, two instances driven at
   once, the edit form (stopped, and Save and restart on a running VM), the
-  YAML editor, Broken instances, a failed start, delete, and the missing-Lima
-  screen. Force stop, protected instances, deleting a running VM and Open
-  shell are covered only by the UI tests against the fake backend.
+  YAML editor, Broken instances, a failed start, the built-in terminal
+  (`limactl shell` in a PTY: a command and its reply, exit, Reconnect, the VM
+  stopping under it), delete, and the missing-Lima screen. Force stop,
+  protected instances, deleting a running VM and the external terminals are
+  covered only by the UI tests against the fake backend. Set `E2E_SHOTS=<dir>`
+  (under `/work` to see them on the host) to save screenshots of the real
+  terminal.
 
 `dev.sh` runs a command in the dev container defined by `Dockerfile`
 (WebKitGTK 4.1, webkit2gtk-driver, Xvfb, QEMU, OVMF, Lima, Rust, Node). The

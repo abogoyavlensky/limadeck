@@ -1,6 +1,6 @@
 # Shape: Built-in terminal with ghostty-web
 
-**Status: in progress on `v1` · 0/6** · base `1d7937c` · 2026-12-02
+**Status: in progress on `v1` · 6/6** · base `1d7937c` · 2026-12-02
 
 Origin: a discussion on 2026-12-02 on whether LimaDeck could use libghostty in-app.
 It pulls VISION's "Embedded terminal" from Later into the v1 PR on branch `v1`.
@@ -14,30 +14,33 @@ VM's status, with Ghostty's terminal engine doing the work.
 
 ## Items
 
-1. [ ] **A shell session per running VM, inside the app.** With "LimaDeck" chosen in
-   Settings, Open shell (header, run view, menu bar) runs `limactl shell <name>` in a PTY and
-   shows it in the main area in place of the details. The view has a header strip with the
-   instance name, a Details button to go back, and End session.
-2. [ ] **Sessions survive navigation.** Switching instances, opening Edit or hiding the window
-   keeps the session running with its scrollback, and Open shell returns to it. There is one
-   session per instance, and a second Open shell focuses the existing one. The sidebar row
-   marks an instance that has a live session. Quitting the app ends every session; VMs keep
+1. [x] **A shell session per running VM, inside the app.** With LimaDeck chosen, Open shell
+   (header, run view, menu bar) runs `limactl shell <name>` in a PTY in the backend and shows
+   ghostty-web in place of the details. Its header strip has the name, the session state,
+   Details, and End session.
+2. [x] **Sessions survive navigation.** Switching instances, opening Edit or hiding the window
+   keeps the session and its scrollback (the terminal lives outside React and moves between
+   views). There is one session per VM, and a second Open shell shows the same one. The sidebar
+   row shows a terminal glyph while a session is live. Quitting ends every session; VMs keep
    running.
-3. [ ] **A real terminal, sized to fit.** ghostty-web draws it, using JetBrains Mono and a
-   light theme from design C's tokens. It fills the area and resizes the PTY with the window.
-   Keys, colours, full-screen programs (`vi`, `top`) and UTF-8 work, including multibyte
-   characters split across reads. Cmd+C copies a selection, Cmd+V pastes, and links open in
-   the browser.
-4. [ ] **An ended session says so.** When the shell exits (`exit`, the VM stops, `limactl`
-   fails), the terminal stays readable and shows "Session ended" with the exit reason, plus
-   Reconnect (if the VM is still running) and Back to details. A session that can't start
-   explains why in the same place. It never fails silently or shows a blank canvas.
-5. [ ] **The terminal choice includes LimaDeck.** Settings' "Open shell in" adds LimaDeck as
-   the first option and the default. Terminal, iTerm and Ghostty stay on macOS, and so does
-   the system terminal on Linux. An existing `settings.json` keeps the user's choice.
-6. [ ] **Open shell from the menu bar** with LimaDeck chosen shows the window, selects the
-   instance and opens or focuses its session. With the window closed, the session starts
-   when the window appears.
+3. [x] **A real terminal, sized to fit.** ghostty-web 0.4.0 draws it in JetBrains Mono, with a
+   light theme from design C's tokens. It fits its area and resizes the PTY with the window.
+   Output reaches it as raw bytes. Cmd+click on a web link opens the browser; copy and paste
+   are left to the webview's native events.
+   > Deviation: links go through a new `open_url` command (http and https only), because
+   > ghostty-web's `window.open` does nothing in a webview.
+4. [x] **An ended session says so.** The terminal stays readable under a "Session ended" box
+   with the reason: the shell exited (with its code), you ended it, the VM stopped, or the
+   connection closed. Reconnect appears while the VM runs; it resets leftover terminal modes and
+   starts a new session below the old output. A session that can't start shows why in the same
+   box.
+5. [x] **The terminal choice includes LimaDeck.** "Open shell in" lists LimaDeck first and uses
+   it by default. Terminal, iTerm and Ghostty remain on macOS, and the system terminal on
+   Linux. A saved choice is kept, and one that's no longer installed falls back to an external
+   terminal.
+6. [x] **Open shell from the menu bar** with LimaDeck chosen shows the window, selects the VM,
+   and opens or focuses its session. It also clears a finished failure that would otherwise be
+   shown instead.
 
 ## UX principles
 
@@ -58,6 +61,8 @@ VM's status, with Ghostty's terminal engine doing the work.
   backend. It isn't macOS-only, so the Linux e2e suite tests it for real.
 - **The CSP gains `'wasm-unsafe-eval'`** in `script-src`, and nothing broader, because the
   WASM is compiled from a data URL.
+  > Deviation: `connect-src` also gains `data:`, because ghostty-web `fetch`es that data URL
+  > before it compiles the WASM.
 - **LimaDeck becomes the default terminal**: it is the only choice that works the same for
   everyone and can be tested. The external terminals stay for people who prefer them.
 - **No `limactl` workarounds**: the session is exactly `limactl shell <name>`, which keeps

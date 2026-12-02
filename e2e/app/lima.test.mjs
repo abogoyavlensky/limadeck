@@ -2,8 +2,9 @@
 // Ordered: later steps use the VM earlier steps create. Boots take about a
 // minute each under QEMU/KVM.
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { By, Key, anyButton, button, click, fill, label, launch, row, text, textOf, waitFor, waitGone, waitText } from "./driver.mjs";
+import { By, Key, anyButton, button, click, fill, label, launch, row, text, textOf, waitFor, waitGone, waitTerminal, waitText } from "./driver.mjs";
 import { cleanup, limactl, readYaml, status, writeYaml } from "./lima.mjs";
 
 const BOOT = 240_000;
@@ -11,6 +12,13 @@ const UI = "e2e-ui";
 const CLI = "e2e-cli";
 const TWO = "e2e-two";
 let driver;
+
+/** Screenshots of the real app, when E2E_SHOTS names a directory. */
+async function shoot(name) {
+  if (!process.env.E2E_SHOTS) return;
+  mkdirSync(process.env.E2E_SHOTS, { recursive: true });
+  writeFileSync(`${process.env.E2E_SHOTS}/${name}.png`, await driver.takeScreenshot(), "base64");
+}
 
 const output = By.xpath("//*[@role='log' and @aria-label='Output']");
 const general = text("General", "h2");
@@ -144,8 +152,35 @@ test("phase 1: restart from the header, while a second VM is edited meanwhile", 
   await click(driver, row(UI));
   await waitText(driver, row(UI), /Running/, BOOT);
   assert.equal(status(UI), "Running");
-  await click(driver, button("Stop"));
-  await waitText(driver, row(UI), /Stopped/, 120_000);
+});
+
+test("built-in terminal: limactl shell in the window, exit, reconnect, and the VM stopping", async () => {
+  await click(driver, row(UI));
+  await click(driver, button("Open shell"));
+  const term = By.xpath(`//*[@role='application' and @aria-label='Terminal for ${UI}']`);
+  await waitFor(driver, term, 30_000, "the terminal");
+  // A prompt from the guest's shell, then a command and its reply.
+  await waitTerminal(driver, UI, /[$#]\s*$/, 60_000);
+  await click(driver, term);
+  await driver.actions().sendKeys("uname -s", Key.ENTER).perform();
+  await waitTerminal(driver, UI, /uname -s\s*\n\s*Linux/, 20_000);
+  await shoot("terminal");
+  assert.ok(await driver.findElement(By.xpath(`//nav[@aria-label='Instances']//*[@aria-label='Shell session open']`)));
+  // exit ends the session; it says so and offers Reconnect.
+  await driver.actions().sendKeys("exit", Key.ENTER).perform();
+  const ended = By.xpath("//section[@aria-label='Session ended']");
+  await waitText(driver, ended, /The shell exited\./, 20_000);
+  await click(driver, button("Reconnect"));
+  await waitGone(driver, ended, 20_000);
+  await waitTerminal(driver, UI, /uname -s[\s\S]*[$#]\s*$/, 60_000);
+  // The VM stopping (here from a terminal) ends the session instead of hanging it.
+  limactl("stop", UI);
+  await waitText(driver, ended, /e2e-ui stopped\.|The connection to e2e-ui closed\./, 60_000);
+  console.log(`  ended: ${(await textOf(driver, await driver.findElement(ended))).replace(/\s+/g, " ")}`);
+  await shoot("terminal-ended");
+  await waitText(driver, row(UI), /Stopped/, 60_000);
+  await click(driver, button("Back to details"));
+  await waitFor(driver, general, 10_000);
 });
 
 test("phase 1: a broken config shows as Broken with Lima's error, and the YAML editor fixes it", async () => {
