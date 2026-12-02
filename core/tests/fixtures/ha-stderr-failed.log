@@ -1,0 +1,13 @@
+{"level":"debug","msg":"Using internal driver \"qemu\"","time":"2026-12-02T09:15:57Z"}
+{"error":null,"level":"debug","msg":"failed to get machine ID, falling back to use hostname instead","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"Decompressing /usr/local/share/lima/lima-guestagent.Linux-x86_64.gz","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"Creating iso file /home/dev/.lima/fx/cidata.iso","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"Using /tmp/diskfs_iso2893807671 as workspace","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"OpenSSH version 9.6.1 detected, is GSSAPI supported: true","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"AES accelerator seems available, prioritizing aes128-gcm@openssh.com and aes256-gcm@openssh.com","time":"2026-12-02T09:15:57Z"}
+{"level":"info","msg":"hostagent socket created at /home/dev/.lima/fx/ha.sock","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"Start udp DNS listening on: 127.0.0.1:59689","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"Start tcp DNS listening on: 127.0.0.1:43215","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"QEMU version 8.2.2 detected","time":"2026-12-02T09:15:57Z"}
+{"level":"debug","msg":"firmware candidates = [/home/dev/.local/share/qemu/edk2-x86_64-code.fd /usr/share/qemu/edk2-x86_64-code.fd /usr/bin/share/edk2-x86_64-code.fd /usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/edk2/ovmf/OVMF_CODE.fd /usr/share/qemu/ovmf-x86_64.bin /usr/share/qemu/ovmf-x86_64-4m.bin]","time":"2026-12-02T09:15:57Z"}
+{"level":"fatal","msg":"could not find firmware for `x86_64` (hint: try setting `firmware.legacyBIOS` to `true`)","time":"2026-12-02T09:15:57Z"}

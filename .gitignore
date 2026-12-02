@@ -5,4 +5,6 @@ test-results/
 playwright-report/
 .tmp/
 *.log
+# Test fixtures are captured logs and must be committed.
+!core/tests/fixtures/*.log
 /src-tauri/gen/schemas/
