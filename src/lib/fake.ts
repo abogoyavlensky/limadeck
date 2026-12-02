@@ -1,0 +1,385 @@
+// A fake backend for running the UI in a plain browser: `npm run dev` and
+// the Playwright UI tests (e2e/ui). It mimics the Rust side's commands and
+// events closely enough to exercise every screen, including states real
+// Lima rarely produces on demand. URL parameters pick a scenario:
+//   ?lima=missing | tooOld        Lima not usable
+//   ?instances=none               no instances
+// Tests drive it further through `window.__fake`.
+import type { Backend } from "./api";
+import type { Action, CreateRequest, Fields, FieldError, Instance, LogLine, Snapshot, Status, TerminalId } from "./types";
+
+const GIB = 1024 ** 3;
+const home = "/Users/me";
+
+function inst(name: string, status: Status, extra: Partial<Instance> = {}): Instance {
+  return {
+    name,
+    status,
+    dir: `${home}/.lima/${name}`,
+    vmType: "vz",
+    arch: "aarch64",
+    cpus: 4,
+    memory: 4 * GIB,
+    disk: 100 * GIB,
+    memoryLabel: "4 GiB",
+    diskLabel: "100 GiB",
+    ssh: status === "Running" ? "127.0.0.1:60022" : "",
+    image: "ubuntu-24.04-server-cloudimg-arm64.img",
+    mounts: [{ location: home, mountPoint: home, writable: false }],
+    portForwards: [],
+    protected: false,
+    limaVersion: "2.3.0",
+    errors: [],
+    ...extra,
+  };
+}
+
+function demo(): Instance[] {
+  return [
+    inst("default", "Running", {
+      mounts: [
+        { location: home, mountPoint: home, writable: false },
+        { location: `${home}/code/limadeck`, mountPoint: `${home}/code/limadeck`, writable: true },
+        { location: "/tmp/lima", mountPoint: "/tmp/lima", writable: true },
+      ],
+      portForwards: [
+        { guest: "guest :8080", host: "127.0.0.1:8080" },
+        { guest: "guest :5432", host: "127.0.0.1:5432" },
+      ],
+    }),
+    inst("docker", "Running", { protected: true }),
+    inst("fedora", "Broken", {
+      vmType: "",
+      arch: "",
+      cpus: 0,
+      memory: 0,
+      disk: 0,
+      memoryLabel: "0",
+      diskLabel: "0",
+      image: "",
+      mounts: [],
+      errors: ['field `mounts[1].location` must be an absolute path, got "code/api"'],
+    }),
+    inst("flaky", "Stopped"),
+    inst("ubuntu-lts", "Stopped"),
+  ];
+}
+
+type Listener = (payload: unknown) => void;
+
+const yamlOf = (i: Instance) =>
+  `# Lima config for ${i.name}\nvmType: ${i.vmType || "vz"}\ncpus: ${i.cpus}\nmemory: "${i.memory / GIB}GiB"\ndisk: "${i.disk / GIB}GiB"\nmounts:\n${i.mounts.map((m) => `- location: "${m.location}"\n  writable: ${m.writable}`).join("\n")}\n`;
+
+const gibLabel = (g: number) => `${Number.isInteger(g) ? g : g.toFixed(1)} GiB`;
+
+function checkFields(f: Fields, minDisk: number | null): FieldError[] {
+  const errors: FieldError[] = [];
+  if (f.cpus < 1) errors.push({ field: "cpus", message: "At least 1 CPU." });
+  if (f.memoryGib < 0.5) errors.push({ field: "memoryGib", message: "At least 0.5 GiB." });
+  if (f.diskGib < 1) errors.push({ field: "diskGib", message: "At least 1 GiB." });
+  if (minDisk !== null && f.diskGib < minDisk)
+    errors.push({ field: "diskGib", message: `Lima can grow a disk but not shrink it: at least ${minDisk} GiB.` });
+  f.mounts.forEach((m, i) => {
+    const loc = m.location.trim();
+    if (!loc) errors.push({ field: `mounts.${i}`, message: "Enter a folder." });
+    else if (!(loc.startsWith("/") || loc === "~" || loc.startsWith("~/")))
+      errors.push({ field: `mounts.${i}`, message: "Use an absolute path or one starting with ~." });
+  });
+  return errors;
+}
+
+export function fakeBackend(): Backend {
+  const params = new URLSearchParams(window.location.search);
+  const listeners = new Map<string, Set<Listener>>();
+  const step = Number(params.get("step") ?? 120);
+  let instances: Instance[] = params.get("instances") === "none" ? [] : demo();
+  const busy: Record<string, Action> = {};
+  const yaml: Record<string, string> = {};
+  let terminal: TerminalId = "terminal";
+  let openAtLogin = false;
+  const limaState = (params.get("lima") as Snapshot["lima"]["state"]) ?? "ok";
+  let lima: Snapshot["lima"] = {
+    state: limaState,
+    path: limaState === "missing" ? null : "/opt/homebrew/bin/limactl",
+    version: limaState === "missing" ? null : limaState === "tooOld" ? "1.2.1" : "2.3.0",
+    minVersion: "2.0.0",
+    limaHome: `${home}/.lima`,
+    detail: null,
+  };
+  const calls: { cmd: string; args?: Record<string, unknown> }[] = [];
+
+  const emit = (event: string, payload: unknown) => listeners.get(event)?.forEach((cb) => cb(payload));
+  const snap = (): Snapshot => ({
+    lima,
+    instances: lima.state === "ok" ? structuredClone(instances) : [],
+    busy: { ...busy },
+    listError: null,
+  });
+  const publish = () => emit("snapshot", snap());
+  const find = (name: string) => {
+    const i = instances.find((x) => x.name === name);
+    if (!i) throw `There is no instance named ${name}.`;
+    return i;
+  };
+  const setStatus = (name: string, status: Status) => {
+    instances = instances.map((i) =>
+      i.name === name ? { ...i, status, ssh: status === "Running" ? "127.0.0.1:60022" : "" } : i,
+    );
+  };
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  async function job(
+    name: string,
+    action: Action,
+    command: string,
+    lines: string[],
+    outcome: () => string | null,
+    log: LogLine[] = [],
+  ) {
+    if (busy[name]) throw `${name} is busy. Wait for it to finish.`;
+    busy[name] = action;
+    emit("action-started", { name, action, command, origin: "window" });
+    publish();
+    void (async () => {
+      let t = 0;
+      for (const text of lines) {
+        await sleep(step);
+        t += 1;
+        emit("action-output", { name, level: text.startsWith("$") ? "step" : "info", text: text.replace("%t", String(t).padStart(4, "0")) });
+      }
+      await sleep(step);
+      const error = outcome();
+      if (error) emit("action-output", { name, level: "error", text: error });
+      delete busy[name];
+      emit("action-finished", { name, action, ok: !error, error, log: error ? log : [], origin: "window" });
+      publish();
+    })();
+  }
+
+  const startLines = (name: string) => [
+    `INFO[%t] Using the existing instance "${name}"`,
+    `INFO[%t] Starting the instance "${name}" with VM driver "vz"`,
+    `INFO[%t] [hostagent] hostagent socket created at ${home}/.lima/${name}/ha.sock`,
+    `INFO[%t] [hostagent] Waiting for the essential requirement 1 of 2: "ssh"`,
+    `INFO[%t] READY. Run \`limactl shell ${name}\` to open the shell.`,
+  ];
+
+  const commands: Record<string, (a: Record<string, unknown>) => unknown> = {
+    app_info: () => ({
+      version: "0.1.0",
+      home,
+      platform: "macos",
+      updatesEnabled: params.get("updates") === "on",
+      terminals: [
+        { id: "terminal", label: "Terminal" },
+        { id: "iterm", label: "iTerm" },
+        { id: "ghostty", label: "Ghostty" },
+      ],
+      terminal,
+      openAtLogin,
+    }),
+    snapshot: () => snap(),
+    recheck_lima: () => {
+      if ((window as unknown as { __fakeLimaFixed?: boolean }).__fakeLimaFixed) {
+        lima = { ...lima, state: "ok", path: "/opt/homebrew/bin/limactl", version: "2.3.0" };
+      }
+      publish();
+      return snap();
+    },
+    list_templates: () => ["alpine", "debian", "default", "docker", "fedora", "ubuntu", "ubuntu-lts", "k3s", "podman"],
+    start: ({ name }) => {
+      const n = name as string;
+      find(n);
+      if (n === "flaky")
+        return job(n, "start", `limactl start ${n} --tty=false --progress`, startLines(n).slice(0, 3), () => "exiting, status={Running:false Degraded:false Exiting:true} (hint: see ha.stderr.log)", [
+          ["info", "hostagent socket created"],
+          ["fatal", "could not find firmware for `aarch64`"],
+        ]);
+      return job(n, "start", `limactl start ${n} --tty=false --progress`, startLines(n), () => {
+        setStatus(n, "Running");
+        return null;
+      });
+    },
+    stop: ({ name, force }) => {
+      const n = name as string;
+      find(n);
+      if (force) delete busy[n];
+      return job(n, force ? "forceStop" : "stop", `limactl stop ${n} --tty=false${force ? " --force" : ""}`, [`INFO[%t] Sending SIGINT to hostagent process`, `INFO[%t] Waiting for the instance to shut down`], () => {
+        setStatus(n, "Stopped");
+        return null;
+      });
+    },
+    restart: ({ name }) => {
+      const n = name as string;
+      return job(n, "restart", `limactl restart ${n} --tty=false`, [`INFO[%t] Stopping "${n}"`, ...startLines(n)], () => {
+        setStatus(n, "Running");
+        return null;
+      });
+    },
+    delete: ({ name }) => {
+      const n = name as string;
+      const i = find(n);
+      if (i.protected) throw `${n} is protected. Run \`limactl unprotect ${n}\` to allow deleting it.`;
+      return job(n, "delete", `limactl delete ${n} --tty=false${i.status === "Running" ? " --force" : ""}`, [`INFO[%t] The instance "${n}" was deleted`], () => {
+        instances = instances.filter((x) => x.name !== n);
+        return null;
+      });
+    },
+    suggest_name: ({ base }) => {
+      let candidate = base as string;
+      for (let n = 2; instances.some((i) => i.name === candidate); n++) candidate = `${base}-${n}`;
+      return candidate;
+    },
+    check_create_form: ({ req }) => {
+      const r = req as CreateRequest;
+      const errors = checkFields(r.fields, null);
+      const name = r.name.trim();
+      if (!name) errors.unshift({ field: "name", message: "Enter a name." });
+      else if (!/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$/.test(name))
+        errors.unshift({ field: "name", message: "Use letters, digits, and single '-', '_' or '.' between them." });
+      else if (instances.some((i) => i.name === name))
+        errors.unshift({ field: "name", message: `An instance named ${name} already exists.` });
+      return { errors, command: `limactl create --tty=false --name ${name} --set '.cpus = ${r.fields.cpus} | …' ${r.template}` };
+    },
+    create: ({ req }) => {
+      const r = req as CreateRequest;
+      const name = r.name.trim();
+      const lines = [`INFO[%t] Attempting to download the image`, `INFO[%t] Downloaded the image`, `INFO[%t] Run \`limactl start ${name}\` to start the instance.`];
+      if (r.startAfter) lines.push(`$ limactl start ${name} --tty=false --progress`, ...startLines(name));
+      return job(name, "create", `limactl create --tty=false --name ${name} ${r.template}`, lines, () => {
+        instances = [
+          ...instances,
+          inst(name, r.startAfter ? "Running" : "Stopped", {
+            cpus: r.fields.cpus,
+            memory: r.fields.memoryGib * GIB,
+            disk: r.fields.diskGib * GIB,
+            memoryLabel: gibLabel(r.fields.memoryGib),
+            diskLabel: gibLabel(r.fields.diskGib),
+            mounts: r.fields.mounts.map((m) => ({ location: m.location, mountPoint: null, writable: m.writable })),
+          }),
+        ].sort((a, b) => a.name.localeCompare(b.name));
+        return null;
+      });
+    },
+    edit_fields: ({ name }) => {
+      const i = find(name as string);
+      return {
+        cpus: i.cpus,
+        memoryGib: i.memory / GIB,
+        diskGib: i.disk / GIB,
+        mounts: i.mounts.map((m) => ({ location: m.location, writable: m.writable })),
+      };
+    },
+    check_edit_form: ({ name, fields }) => {
+      const i = find(name as string);
+      const f = fields as Fields;
+      const parts: string[] = [];
+      if (f.cpus !== i.cpus) parts.push(`.cpus = ${f.cpus}`);
+      if (f.memoryGib * GIB !== i.memory) parts.push(`.memory = "${f.memoryGib}GiB"`);
+      if (f.diskGib * GIB !== i.disk) parts.push(`.disk = "${f.diskGib}GiB"`);
+      const mountsBefore = JSON.stringify(i.mounts.map((m) => ({ location: m.location, writable: m.writable })));
+      if (JSON.stringify(f.mounts) !== mountsBefore) parts.push(`.mounts = ${JSON.stringify(f.mounts)}`);
+      return {
+        errors: checkFields(f, i.disk / GIB),
+        command: parts.length ? `limactl edit ${name} --tty=false --set '${parts.join(" | ")}'` : null,
+      };
+    },
+    save_edit: ({ name, fields }) => {
+      const n = name as string;
+      const i = find(n);
+      const f = fields as Fields;
+      const apply = () => {
+        instances = instances.map((x) =>
+          x.name === n
+            ? {
+                ...x,
+                cpus: f.cpus,
+                memory: f.memoryGib * GIB,
+                disk: f.diskGib * GIB,
+                memoryLabel: gibLabel(f.memoryGib),
+                diskLabel: gibLabel(f.diskGib),
+                mounts: f.mounts.map((m) => ({ location: m.location, mountPoint: null, writable: m.writable })),
+              }
+            : x,
+        );
+        return null;
+      };
+      if (i.status === "Running")
+        return job(n, "saveAndRestart", `limactl stop ${n} --tty=false`, [`INFO[%t] Stopping`, `$ limactl edit ${n} --tty=false --set …`, `INFO[%t] Instance "${n}" configuration edited`, `$ limactl start ${n} --tty=false --progress`, ...startLines(n)], apply);
+      return job(n, "edit", `limactl edit ${n} --tty=false --set …`, [`INFO[%t] Instance "${n}" configuration edited`], apply);
+    },
+    read_yaml: ({ name }) => yaml[name as string] ?? yamlOf(find(name as string)),
+    validate_yaml: ({ text }) => {
+      const t = text as string;
+      const bad = t.split("\n").findIndex((l) => /:\s*\[\s*$/.test(l) || l.includes("invalid"));
+      return bad >= 0 ? `failed to unmarshal YAML (lima.yaml): [${bad + 1}:1] sequence end token ']' not found` : null;
+    },
+    save_yaml: ({ name, text }) => {
+      const n = name as string;
+      const i = find(n);
+      const err = commands.validate_yaml({ text }) as string | null;
+      const finish = () => {
+        if (err) return err;
+        yaml[n] = text as string;
+        if (i.status === "Broken") instances = instances.map((x) => (x.name === n ? inst(n, "Stopped") : x));
+        return null;
+      };
+      return job(n, i.status === "Running" ? "saveAndRestart" : "saveYaml", `write ${i.dir}/lima.yaml`, [], finish);
+    },
+    open_shell: () => null,
+    read_log: () => [
+      ["info", `hostagent socket created at ${home}/.lima/fedora/ha.sock`],
+      ["info", 'Starting VZ (hint: to watch the boot progress, see "serial*.log")'],
+      ["fatal", 'field `mounts[1].location` must be an absolute path, got "code/api"'],
+    ],
+    reveal: () => null,
+    set_terminal: ({ terminal: t }) => {
+      terminal = t as TerminalId;
+      return null;
+    },
+    set_open_at_login: ({ enabled }) => {
+      openAtLogin = Boolean(enabled);
+      return openAtLogin;
+    },
+    take_pending_select: () => null,
+  };
+
+  // Test controls.
+  (window as unknown as Record<string, unknown>).__fake = {
+    calls,
+    /** An instance changes outside the app (e.g. `limactl start` in a terminal). */
+    externalStatus(name: string, status: Status) {
+      setStatus(name, status);
+      publish();
+    },
+    externalCreate(name: string) {
+      instances = [...instances, inst(name, "Stopped")].sort((a, b) => a.name.localeCompare(b.name));
+      publish();
+    },
+    menu(id: string) {
+      emit("menu", id);
+    },
+    select(name: string) {
+      emit("select-instance", name);
+    },
+    fixLima() {
+      (window as unknown as { __fakeLimaFixed?: boolean }).__fakeLimaFixed = true;
+    },
+  };
+
+  return {
+    async invoke<T>(cmd: string, args: Record<string, unknown> = {}) {
+      calls.push({ cmd, args });
+      const fn = commands[cmd];
+      if (!fn) throw `fake backend: no command ${cmd}`;
+      await sleep(5);
+      return (await fn(args)) as T;
+    },
+    async listen<T>(event: string, cb: (p: T) => void) {
+      const set = listeners.get(event) ?? new Set();
+      set.add(cb as Listener);
+      listeners.set(event, set);
+      return () => set.delete(cb as Listener);
+    },
+  };
+}

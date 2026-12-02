@@ -1,0 +1,4 @@
+time="2026-12-02T09:15:57Z" level=info msg="Using the existing instance `fx`"
+time="2026-12-02T09:15:57Z" level=info msg="Starting the instance `fx` with internal VM driver `qemu`"
+time="2026-12-02T09:15:57Z" level=info msg="[hostagent] hostagent socket created at /home/dev/.lima/fx/ha.sock"
+time="2026-12-02T09:15:57Z" level=fatal msg="exiting, status={Running:false Degraded:false Exiting:true Errors:[] SSHLocalPort:0 CloudInitProgress:<nil> PortForward:<nil> Vsock:<nil> RequirementProgress:<nil>} (hint: see `/home/dev/.lima/fx/ha.stderr.log`)"

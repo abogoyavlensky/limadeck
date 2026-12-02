@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Design C · Neutral desktop (docs/design/C-*.dc.html). Light only in v1:
+   every colour is a token here, so dark mode is a second set later. */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-surface: #ffffff;
+  --color-canvas: #fafafa;
+  --color-sidebar: #f4f4f5;
+  --color-selected: #e4e4e7;
+  --color-segment: #ededf0;
+  --color-line: #e4e4e7;
+  --color-line-soft: #efeff1;
+  --color-field: #d4d4d8;
+  --color-control: #dcdce0;
+
+  --color-ink: #18181b;
+  --color-ink-2: #33333a;
+  --color-ink-3: #4a4a52;
+  --color-ink-4: #5b5b63;
+  --color-ink-icon: #3f3f46;
+  --color-idle: #8a8a93;
+
+  --color-ok: #3e9b2f;
+  --color-primary: #2e6f1e;
+  --color-primary-edge: #275f19;
+  --color-busy: #1d4e89;
+  --color-busy-soft: #c9d8ea;
+  --color-bad: #c2410c;
+  --color-bad-ink: #9a3412;
+  --color-warn-bg: #fff8f4;
+  --color-warn-line: #f0cdb8;
+  --color-warn-ink: #7c2d12;
+
+  --text-ui: 13px;
+  --text-ui--line-height: 1.4;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  /* A desktop app, not a page: no rubber-band scrolling or text selection
+     outside fields, logs and values. */
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+input,
+textarea,
+.selectable,
+.cm-editor {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+button {
+  font: inherit;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline-offset: 1px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

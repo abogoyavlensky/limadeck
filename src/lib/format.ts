@@ -1,0 +1,72 @@
+import type { Action, Instance, Status } from "./types";
+
+/** What an instance is doing, for its list row and header (mirrors core::commands::Action). */
+export function busyLabel(action: Action): string {
+  switch (action) {
+    case "create":
+      return "Creating…";
+    case "start":
+      return "Starting…";
+    case "stop":
+    case "forceStop":
+      return "Stopping…";
+    case "restart":
+    case "saveAndRestart":
+      return "Restarting…";
+    case "edit":
+    case "saveYaml":
+      return "Saving…";
+    case "delete":
+      return "Deleting…";
+  }
+}
+
+/** "start", "stop", ... for sentences like "Actions are paused until the start finishes". */
+export function actionNoun(action: Action): string {
+  switch (action) {
+    case "create":
+      return "create";
+    case "start":
+      return "start";
+    case "stop":
+    case "forceStop":
+      return "stop";
+    case "restart":
+    case "saveAndRestart":
+      return "restart";
+    case "edit":
+    case "saveYaml":
+      return "save";
+    case "delete":
+      return "delete";
+  }
+}
+
+export function statusText(status: Status | undefined, busy: Action | undefined): string {
+  if (busy) return busyLabel(busy);
+  return status ?? "";
+}
+
+/** `/Users/me/code` → `~/code`. */
+export function tildify(path: string, home: string | undefined): string {
+  if (!home || home === "/") return path;
+  if (path === home) return "~";
+  if (path.startsWith(home + "/")) return "~" + path.slice(home.length);
+  return path;
+}
+
+export function seconds(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return `${s} s`;
+  return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+}
+
+export function byName(list: Instance[], name: string | null): Instance | undefined {
+  return name ? list.find((i) => i.name === name) : undefined;
+}
+
+/** The line/column in a Lima YAML error like `[3:7] sequence end token`, 1-based. */
+export function yamlErrorPosition(message: string): { line: number; column: number } | null {
+  const m = /\[(\d+):(\d+)\]/.exec(message);
+  return m ? { line: Number(m[1]), column: Number(m[2]) } : null;
+}
