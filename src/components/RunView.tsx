@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowLeft, Copy, FileCode, Play, Square, SquareTerminal } from "lucide-react";
 import { cn } from "cn";
 import { api } from "@/lib/api";
-import { actionNoun, busyLabel, seconds } from "@/lib/format";
+import { actionNoun, busyLabel, failedTitle, seconds } from "@/lib/format";
 import { act, dismissRun, startEditing, type Run } from "@/lib/store";
 import type { Action, Instance } from "@/lib/types";
 import { Header, Title } from "./Header";
@@ -20,25 +20,6 @@ function useNow(active: boolean) {
   }, [active]);
   return now;
 }
-
-const failedTitle = (action: Action) => {
-  switch (action) {
-    case "create":
-      return "The VM was not created";
-    case "start":
-      return "The VM did not start";
-    case "restart":
-    case "saveAndRestart":
-      return "The restart did not finish";
-    case "stop":
-    case "forceStop":
-      return "The VM did not stop";
-    case "delete":
-      return "The VM was not deleted";
-    default:
-      return "The changes were not saved";
-  }
-};
 
 export function RunView({ name, inst, run, busy }: { name: string; inst?: Instance; run?: Run; busy?: Action }) {
   const live = Boolean(busy);
