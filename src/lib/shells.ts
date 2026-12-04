@@ -73,12 +73,7 @@ function setSession(name: string, session: Session | null) {
 
 /** Open shell with LimaDeck chosen: show the instance's terminal, starting a session if it has none. */
 export function openTerminal(name: string) {
-  set((s) => {
-    // A finished failure would otherwise be the view shown for this instance.
-    const run = s.runs[name];
-    const runs = run && run.ok === false && !s.snap.busy[name] ? { ...s.runs, [name]: { ...run, dismissed: true } } : s.runs;
-    return { selected: name, editing: null, runs, shellShown: { ...s.shellShown, [name]: true } };
-  });
+  set((s) => ({ selected: name, editing: null, shellShown: { ...s.shellShown, [name]: true } }));
   const session = get().sessions[name];
   if (session?.state === "ended") reconnect(name);
   else if (!session) setSession(name, { id: null, state: "connecting", reason: null });

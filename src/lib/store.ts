@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { api, errorText, on } from "./api";
-import type { Action, AppInfo, LogLine, Snapshot } from "./types";
+import type { Action, AppInfo, LogLine, Origin, Snapshot } from "./types";
 import { checkForUpdates, startUpdateChecks } from "./updates";
 import { forgetSessionsOfMissing, openTerminal, wireShells } from "./shells";
 
@@ -13,7 +13,11 @@ export interface Run {
   ok: boolean | null;
   error: string | null;
   log: LogLine[];
-  /** A finished failure the user has closed. */
+  /** Where it was started: the window, or the menu bar. */
+  origin: Origin;
+  /** The output panel is folded to its one-line strip. */
+  collapsed: boolean;
+  /** A finished failure of an instance that doesn't exist (a failed create) the user has closed. */
   dismissed: boolean;
 }
 
@@ -51,6 +55,8 @@ interface State {
   dialog: Dialog | null;
   notice: string | null;
   update: UpdateState;
+  /** The output panel's height in px, shared by every instance. */
+  outputHeight: number;
 }
 
 const empty: Snapshot = {
@@ -72,7 +78,11 @@ export const useApp = create<State>(() => ({
   dialog: null,
   notice: null,
   update: { status: "idle" },
+  outputHeight: 240,
 }));
+
+/** A failed run opens the output panel at least this tall, so the error, output and log fit. */
+const FAILED_OUTPUT_HEIGHT = 330;
 
 const set = useApp.setState;
 const get = useApp.getState;
@@ -127,6 +137,16 @@ export function dismissRun(name: string) {
   fixSelection();
 }
 
+/** Folds the instance's output panel to its strip, or opens it. */
+export function setOutputCollapsed(name: string, collapsed: boolean) {
+  set((s) => (s.runs[name] ? { runs: { ...s.runs, [name]: { ...s.runs[name], collapsed } } } : {}));
+}
+
+/** The output panel's height; the caller clamps it to the space it has. */
+export function setOutputHeight(px: number) {
+  set({ outputHeight: Math.round(px) });
+}
+
 export function openDialog(dialog: Dialog | null) {
   set({ dialog });
 }
@@ -147,6 +167,9 @@ export async function init() {
   await on("snapshot", applySnapshot);
   await on("action-started", (e) => {
     set((s) => ({
+      // An action started from the window shows its output on the instance's page,
+      // so a save from the editor lands there at once.
+      editing: e.origin === "window" && s.editing?.name === e.name ? null : s.editing,
       runs: {
         ...s.runs,
         [e.name]: {
@@ -158,6 +181,9 @@ export async function init() {
           ok: null,
           error: null,
           log: [],
+          origin: e.origin,
+          // A click opens the output; the menu bar keeps whatever the user chose before.
+          collapsed: e.origin === "window" ? false : (s.runs[e.name]?.collapsed ?? true),
           dismissed: false,
         },
       },
@@ -175,9 +201,12 @@ export async function init() {
       const run = s.runs[e.name];
       if (!run) return {};
       const done: Run = { ...run, finishedAt: Date.now(), ok: e.ok, error: e.error, log: e.log };
-      // A successful save closes the editor.
-      const editing = e.ok && s.editing?.name === e.name ? null : s.editing;
-      return { runs: { ...s.runs, [e.name]: done }, editing };
+      if (e.ok) return { runs: { ...s.runs, [e.name]: done } };
+      // Failures are explained, not swallowed: the panel opens, tall enough to read.
+      return {
+        runs: { ...s.runs, [e.name]: { ...done, collapsed: false } },
+        outputHeight: Math.max(s.outputHeight, FAILED_OUTPUT_HEIGHT),
+      };
     });
     fixSelection();
   });
