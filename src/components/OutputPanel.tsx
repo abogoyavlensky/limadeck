@@ -115,7 +115,8 @@ export function OutputPanel({ name }: { name: string }) {
           Copy output
         </Button>
       </div>
-      <div className="flex min-h-0 flex-auto flex-col gap-2 px-4 pb-3">
+      {/* When the panel is too short for every section, the body scrolls as a whole. */}
+      <div className="flex min-h-0 flex-auto flex-col gap-2 overflow-y-auto px-4 pb-3">
         <RunBody run={run} live={live} />
       </div>
     </section>

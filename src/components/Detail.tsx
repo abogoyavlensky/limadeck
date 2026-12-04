@@ -68,9 +68,17 @@ export function Detail({ inst }: { inst: Instance }) {
               </Button>
             </>
           ) : (
-            <Button variant="primary" icon={<Play size={13} fill="currentColor" />} disabled={live} onClick={() => act(() => api.start(inst.name))}>
-              {tryAgain ? "Try again" : "Start"}
-            </Button>
+            <>
+              <Button variant="primary" icon={<Play size={13} fill="currentColor" />} disabled={live} onClick={() => act(() => api.start(inst.name))}>
+                {tryAgain ? "Try again" : "Start"}
+              </Button>
+              {/* A hung stop can outlast the Running status; the way out stays. */}
+              {hungStop && (
+                <Button variant="danger" icon={<Square size={12} fill="currentColor" />} onClick={stop}>
+                  Force stop
+                </Button>
+              )}
+            </>
           )}
           <Button icon={<Pencil size={14} />} disabled={live} onClick={() => startEditing(inst.name, "form")}>
             Edit

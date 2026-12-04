@@ -58,9 +58,9 @@ export function RunBody({ run, live, logClassName }: { run: Run; live: boolean; 
         ))}
       </div>
       {failed && run.log.length > 0 && (
-        <div className="flex max-h-[34%] min-h-0 flex-col gap-2">
+        <div className="flex max-h-[34%] flex-none flex-col gap-2">
           <h2 className="m-0 px-1 text-[12px] font-semibold text-ink-4">ha.stderr.log · last lines</h2>
-          <div className="selectable overflow-auto rounded-[10px] border border-line bg-surface px-4 py-3 font-mono text-[12px] leading-[1.75] text-ink-2">
+          <div className="selectable min-h-0 overflow-auto rounded-[10px] border border-line bg-surface px-4 py-3 font-mono text-[12px] leading-[1.75] text-ink-2">
             {run.log.map(([level, msg], i) => (
               <div key={i} className={cn("whitespace-pre", (level === "fatal" || level === "error") && "text-bad-ink")}>
                 {level ? `${level.toUpperCase().slice(0, 4).padEnd(5)}${msg}` : msg}
