@@ -21,23 +21,27 @@ test("lists instances and shows the selected one", async ({ page }) => {
   await expect(page.getByText("limactl 2.3.0")).toBeVisible();
 });
 
-test("start streams output, pauses actions, and returns to the details", async ({ page }) => {
+test("start streams output into the panel and the page stays", async ({ page }) => {
   await row(page, "ubuntu-lts").click();
   await fake(page, "__fake.hold()");
   await btn(page, "Start").click();
   await expect(row(page, "ubuntu-lts")).toContainText("Starting…");
   await expect(page.getByText("Actions are paused until the start finishes")).toBeVisible();
   await expect(page.getByRole("log", { name: "Output" })).toContainText("Using the existing instance");
-  await expect(btn(page, "Stop")).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await expect(btn(page, "Start")).toBeDisabled();
   // Other instances stay usable meanwhile.
   await row(page, "default").click();
   await expect(btn(page, "Stop")).toBeEnabled();
   await row(page, "ubuntu-lts").click();
   await expect(page.getByText("Actions are paused until the start finishes")).toBeVisible();
   await fake(page, "__fake.release()");
-  await expect(page.getByRole("heading", { name: "General" })).toBeVisible({ timeout: 5000 });
-  await expect(row(page, "ubuntu-lts")).toContainText("Running");
-  await expect(btn(page, "Open shell")).toBeVisible();
+  await expect(row(page, "ubuntu-lts")).toContainText("Running", { timeout: 5000 });
+  // Nothing moves when it ends: the output stays under the details.
+  await expect(page.getByText(/^Started in \d+ s$/)).toBeVisible();
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("Using the existing instance");
+  await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await expect(btn(page, "Open shell")).toBeEnabled();
 });
 
 test("a failed start explains why and offers next steps", async ({ page }) => {
@@ -53,9 +57,52 @@ test("a failed start explains why and offers next steps", async ({ page }) => {
   await expect(page.getByText("FATA could not find firmware")).toBeVisible();
   await expect(btn(page, "Try again")).toBeVisible();
   await expect(btn(page, "Edit YAML")).toBeVisible();
-  await btn(page, "Back to details").click();
+  // The failure sits under the details, not in place of them.
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
   await expect(row(page, "flaky")).toContainText("Stopped");
+  await btn(page, "Hide output").click();
+  await expect(page.getByRole("log", { name: "Output" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show output" })).toContainText(/Last start · Start failed after \d+ s/);
+  await page.getByRole("button", { name: "Show output" }).click();
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("exiting, status=");
+});
+
+test("a menu-bar stop updates quietly and leaves its output one click away", async ({ page }) => {
+  await fake(page, `__fake.menuAction("default", "stop")`);
+  await expect(row(page, "default")).toContainText("Stopped");
+  await expect(page.getByRole("log", { name: "Output" })).toHaveCount(0);
+  const strip = page.getByRole("button", { name: "Show output" });
+  await expect(strip).toContainText("from the menu bar");
+  await strip.click();
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("Sending SIGINT");
+  // With the terminal shown, a menu-bar stop doesn't take over the pane.
+  await btn(page, "Start").click();
+  await expect(row(page, "default")).toContainText("Running");
+  await btn(page, "Open shell").click();
+  await expect.poll(() => termText(page, "default")).toContain("Welcome");
+  await fake(page, `__fake.menuAction("default", "stop")`);
+  await expect(page.getByRole("region", { name: "Session ended" })).toContainText("default stopped.");
+  await btn(page, "Back to details").click();
+  // Still expanded from the window start: menu-bar actions keep the panel as it was.
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("Sending SIGINT");
+});
+
+test("a stop that hangs offers Force stop in the header", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/?step=60");
+  await expect(row(page, "default")).toBeVisible();
+  await fake(page, "__fake.hold()");
+  await btn(page, "Stop").click();
+  await page.clock.runFor(2_000);
+  await expect(row(page, "default")).toContainText("Stopping…");
+  await expect(btn(page, "Force stop")).toHaveCount(0);
+  await page.clock.runFor(11_000);
+  await btn(page, "Force stop").click();
+  await page.clock.runFor(2_000);
+  await fake(page, "__fake.release()");
+  await page.clock.runFor(2_000);
+  await expect(row(page, "default")).toContainText("Stopped");
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("--force");
 });
 
 test("changes made outside the app show up live", async ({ page }) => {
@@ -84,6 +131,7 @@ test("the edit form shows the command and saves with a restart when running", as
   await expect(row(page, "default")).toContainText("Restarting…");
   await fake(page, "__fake.release()");
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText(/^Restarted in \d+ s$/)).toBeVisible({ timeout: 8000 });
   await expect(page.getByText("120 GiB")).toBeVisible();
   await expect(page.getByText("~/code/limadeck")).toHaveCount(0);
 });
