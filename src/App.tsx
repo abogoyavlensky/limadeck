@@ -21,7 +21,7 @@ function Pane() {
   const inst = snap.instances.find((i) => i.name === selected);
   const busy = snap.busy[selected];
   const run = runs[selected];
-  if (busy || (run && run.ok === false && !run.dismissed)) return <RunView key={selected} name={selected} inst={inst} run={run} busy={busy} />;
+  if (busy || (run && run.ok === false && !run.dismissed)) return <RunView key={selected} name={selected} run={run} busy={busy} />;
   if (!inst) return <Empty />;
   if (editing?.name === selected) return <EditView key={selected} inst={inst} mode={editing.mode} />;
   if (shellShown[selected] && sessions[selected]) return <TerminalView key={selected} inst={inst} />;
