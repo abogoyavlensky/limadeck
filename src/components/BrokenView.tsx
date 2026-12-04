@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Copy, FileCode, FolderOpen, Play, Trash2 } from "lucide-react";
+import { Copy, FileCode, FolderOpen, Play, Square, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { api } from "@/lib/api";
+import { STOP_PATIENCE_MS, useNow } from "@/lib/run";
 import { act, openDialog, startEditing, useApp } from "@/lib/store";
 import type { Instance, LogLine } from "@/lib/types";
 import { Header, Title } from "./Header";
@@ -12,14 +13,21 @@ export function BrokenView({ inst }: { inst: Instance }) {
   const [log, setLog] = useState<LogLine[]>([]);
   const errorsKey = inst.errors.join("\n");
   const mac = useApp((s) => s.info?.platform === "macos");
-  const live = useApp((s) => Boolean(s.snap.busy[inst.name]));
+  const busy = useApp((s) => s.snap.busy[inst.name]);
+  const live = Boolean(busy);
+  const run = useApp((s) => s.runs[inst.name]);
+  const now = useNow(busy === "stop");
+  // A stop that hangs keeps its way out even if the instance turns Broken meanwhile.
+  const hungStop = busy === "stop" && run !== undefined && now - run.startedAt > STOP_PATIENCE_MS;
+  // Re-read the log when a run finishes, so "last start attempt" matches the output panel.
+  const finishedAt = run?.finishedAt;
   useEffect(() => {
     let live = true;
     api.readLog(inst.name).then((l) => live && setLog(l), () => live && setLog([]));
     return () => {
       live = false;
     };
-  }, [inst.name, errorsKey]);
+  }, [inst.name, errorsKey, finishedAt]);
 
   return (
     <>
@@ -38,6 +46,11 @@ export function BrokenView({ inst }: { inst: Instance }) {
           <Button icon={<Play size={13} fill="currentColor" />} disabled={live} onClick={() => act(() => api.start(inst.name))}>
             Try start
           </Button>
+          {hungStop && (
+            <Button variant="danger" icon={<Square size={12} fill="currentColor" />} onClick={() => act(() => api.stop(inst.name, true))}>
+              Force stop
+            </Button>
+          )}
           <Button variant="danger" aria-label="Delete instance" icon={<Trash2 size={15} />} disabled={live} onClick={() => openDialog({ kind: "delete", name: inst.name })} />
         </div>
       </Header>

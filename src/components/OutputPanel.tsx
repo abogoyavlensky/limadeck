@@ -14,6 +14,12 @@ const MIN_HEIGHT = 120;
 /** Room always left for the detail cards above the panel. */
 const KEEP_ABOVE = 160;
 
+/** Toggles the panel and keeps keyboard focus on the toggle that replaces the clicked one. */
+function toggle(name: string, collapsed: boolean) {
+  setOutputCollapsed(name, collapsed);
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-output-toggle="${CSS.escape(name)}"]`)?.focus());
+}
+
 const toneText: Record<Tone, string> = { busy: "text-busy", ok: "text-ink-2", bad: "text-bad-ink" };
 
 function ToneIcon({ tone }: { tone: Tone }) {
@@ -45,7 +51,8 @@ export function OutputPanel({ name }: { name: string }) {
         type="button"
         aria-label="Show output"
         aria-expanded={false}
-        onClick={() => setOutputCollapsed(name, false)}
+        data-output-toggle={name}
+        onClick={() => toggle(name, false)}
         className="flex h-[34px] w-full min-w-0 flex-none items-center gap-2 border-t border-line bg-canvas pr-4 pl-3 text-left text-[12.5px] text-ink-3 hover:bg-sidebar"
       >
         <ChevronRight size={14} className="flex-none" />
@@ -101,7 +108,8 @@ export function OutputPanel({ name }: { name: string }) {
           type="button"
           aria-label="Hide output"
           aria-expanded
-          onClick={() => setOutputCollapsed(name, true)}
+          data-output-toggle={name}
+          onClick={() => toggle(name, true)}
           className="inline-flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[5px] text-ink-3 hover:bg-selected"
         >
           <ChevronDown size={14} />
