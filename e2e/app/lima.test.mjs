@@ -212,13 +212,12 @@ test("phase 1: a start that fails explains why and keeps the output", async () =
   await click(driver, button("Start"));
   await waitFor(driver, text("The VM did not start"), BOOT);
   await waitFor(driver, button("Try again"));
-  await waitFor(driver, button("Back to details"));
   const err = await textOf(driver, await driver.findElement(By.xpath("//section[@aria-label='Error']")));
   console.log(`  failure shown: ${err.replace(/\s+/g, " ").slice(0, 200)}`);
   assert.match(err, /cpu `no-such-cpu` is not supported/, "the host agent's reason, not limactl's generic exit");
   await waitFor(driver, text("ha.stderr.log"));
   writeYaml(UI, good);
-  await click(driver, button("Back to details"));
+  // The failure is shown under the details, which never went away.
   await waitFor(driver, general, 10_000);
 });
 

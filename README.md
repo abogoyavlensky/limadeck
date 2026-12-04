@@ -42,9 +42,9 @@ when you click Update.
 - **Instances:** each one's status (Running, Stopped, Broken, or what it is
   doing right now), directory, VM type, architecture, image, SSH address,
   CPUs, memory, disk, mounts and port forwards.
-- **Start, stop, restart** with `limactl`'s output streamed as it runs. A
-  failure keeps the output on screen with the host agent's log, and a stop
-  that hangs offers Force stop.
+- **Start, stop, restart** with `limactl`'s output streamed into a panel under
+  the instance as it runs. The output stays there after it finishes, a failure
+  opens it with the host agent's log, and a stop that hangs offers Force stop.
 - **Create** from a Lima template (or your own YAML file) with name, CPUs,
   memory, disk and mounts.
 - **Edit** CPUs, memory, disk and mounts with a form that shows the exact
