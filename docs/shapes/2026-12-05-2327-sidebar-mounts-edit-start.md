@@ -131,11 +131,13 @@ Save and start) and the Create item (no default mounts).
 - Item 3: the empty-mounts line already existed ("No host folders are mounted.") and was kept.
 - Item 4: a Broken instance's YAML editor keeps the hint and a plain Save; the checkbox is
   only for Stopped. A failed Save and start is titled "The save and start did not finish" (the
-  edit or the start may have failed) and offers Edit YAML, like a failed Save and restart.
+  edit or the start may have failed). Unlike a failed Start, the header offers Start and Edit
+  YAML but no "Try again", the same as a failed Save and restart; the host agent's log is
+  shown as for a Start.
 - The shots spec also renders `edit-stopped` (the new footer).
 
 **Verified**
-- Check: `npm run lint`, `npx tsc -b`, `npm test`, `cargo fmt --all --check`, clippy and
+- Check: `npm run lint`, `npx tsc -b`, `npm test`, `npm run build`, `cargo fmt --all --check`, clippy and
   `cargo test --workspace` (dev container), `bash scripts/test-release.sh`.
 - `npm run e2e:ui`: 29 pass, with new specs for the sidebar band (macOS below 38 physical
   points, Linux at the top), the port forwards sentence with and without rules (the docker
