@@ -1,4 +1,8 @@
-# LimaDeck
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="LimaDeck" width="128" height="128">
+</p>
+
+<h1 align="center">LimaDeck</h1>
 
 A desktop app for [Lima](https://lima-vm.io) virtual machines on macOS: see
 every instance and its status, start and stop them with live output, create
