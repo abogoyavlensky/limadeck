@@ -26,7 +26,8 @@ export function Sidebar() {
         className={cn("flex flex-none items-center justify-between gap-2", mac ? "-mx-[10px] -mt-[14px] pr-[10px]" : "pl-2")}
         style={mac ? { height: "calc(38px / var(--zoom, 1))", paddingLeft: "calc(80px / var(--zoom, 1))" } : undefined}
       >
-        <span data-tauri-drag-region className="text-[11.5px] font-semibold text-ink-4">
+        {/* The label gives way first, so + stays visible in a 180px sidebar at 75%. */}
+        <span data-tauri-drag-region className="min-w-0 truncate text-[11.5px] font-semibold text-ink-4">
           Instances
         </span>
         <button
