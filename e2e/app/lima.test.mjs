@@ -128,6 +128,8 @@ test("phase 2: the edit form applies changes to a stopped VM", async () => {
   await fill(driver, label("Disk (GiB)"), 2);
   await waitFor(driver, text("Lima can grow a disk but not shrink it"));
   await fill(driver, label("Disk (GiB)"), 3);
+  // Only save: "Start after saving" is on by default for a stopped VM.
+  await click(driver, label("Start after saving"));
   await click(driver, button("Save"));
   await saved(UI, /^cpus: 2$/m);
   await waitText(driver, By.xpath("//main"), /CPUs\s*2/, 10_000);
@@ -138,6 +140,8 @@ test("phase 2: the YAML editor refuses invalid YAML and saves valid YAML", async
   await click(driver, button("YAML"));
   const editor = await waitFor(driver, By.css(".cm-content"));
   await waitFor(driver, text("limactl validate: OK"), 15_000);
+  // Only save, without the start that is on by default for a stopped VM.
+  await click(driver, label("Start after saving"));
   await editor.click();
   await driver.actions().keyDown(Key.CONTROL).sendKeys(Key.END).keyUp(Key.CONTROL).perform();
   // A key the instance doesn't have yet: Lima rejects duplicate keys before
@@ -154,17 +158,25 @@ test("phase 2: the YAML editor refuses invalid YAML and saves valid YAML", async
   await saved(UI, /^env: \{E2E_FLAG: "1"\}\s*$/m);
 });
 
-test("phase 1: a running VM saved from the form restarts with the change", async () => {
-  await click(driver, button("Start"));
-  await waitText(driver, row(UI), /Running/, BOOT);
+test("phase 1: a stopped VM saved with Save and start boots with the change", async () => {
   await click(driver, button("Edit"));
   await fill(driver, label("CPUs"), 1);
+  await click(driver, button("Save and start"));
+  await waitText(driver, row(UI), /Starting…/, 5_000);
+  await waitText(driver, row(UI), /Running/, BOOT);
+  await waitText(driver, By.xpath("//main"), /CPUs\s*1/, 10_000);
+  assert.match(readYaml(UI), /^cpus: 1$/m);
+});
+
+test("phase 1: a running VM saved from the form restarts with the change", async () => {
+  await click(driver, button("Edit"));
+  await fill(driver, label("CPUs"), 2);
   await waitFor(driver, text("e2e-ui is running. Saving stops it"));
   await click(driver, button("Save and restart"));
   await waitText(driver, row(UI), /Restarting…/, 5_000);
   await waitText(driver, row(UI), /Running/, BOOT);
-  await waitText(driver, By.xpath("//main"), /CPUs\s*1/, 10_000);
-  assert.match(readYaml(UI), /^cpus: 1$/m);
+  await waitText(driver, By.xpath("//main"), /CPUs\s*2/, 10_000);
+  assert.match(readYaml(UI), /^cpus: 2$/m);
 });
 
 test("phase 1: restart from the header, while a second VM is edited meanwhile", async () => {
@@ -177,6 +189,7 @@ test("phase 1: restart from the header, while a second VM is edited meanwhile", 
   await click(driver, row(TWO));
   await click(driver, button("Edit"));
   await fill(driver, label("CPUs"), 2);
+  await click(driver, label("Start after saving"));
   await click(driver, button("Save"));
   await saved(TWO, /^cpus: 2$/m);
   assert.match(await textOf(driver, await driver.findElement(row(UI))), /Restarting…/, "e2e-ui is still restarting");

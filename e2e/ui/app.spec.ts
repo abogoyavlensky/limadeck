@@ -156,6 +156,8 @@ test("the YAML editor validates before it saves", async ({ page }) => {
   const editor = page.getByRole("textbox", { name: "lima.yaml" });
   await expect(editor).toContainText("cpus: 4");
   await expect(page.getByText("limactl validate: OK")).toBeVisible();
+  // Saving only, without the start that is on by default for a stopped VM.
+  await page.getByLabel("Start after saving").uncheck();
   await expect(btn(page, "Save")).toBeDisabled();
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
@@ -168,6 +170,45 @@ test("the YAML editor validates before it saves", async ({ page }) => {
   await expect(page.getByText("limactl validate: OK")).toBeVisible();
   await btn(page, "Save").click();
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await expect(page.getByText(/^Saved in \d+ s$/)).toBeVisible({ timeout: 8000 });
+  await expect(row(page, "ubuntu-lts")).toContainText("Stopped");
+});
+
+test("editing a stopped VM starts it after saving unless unchecked; a running VM has no checkbox", async ({ page }) => {
+  await row(page, "default").click();
+  await btn(page, "Edit").click();
+  await expect(page.getByLabel("Start after saving")).toHaveCount(0);
+  await expect(btn(page, "Save and restart")).toBeVisible();
+  await btn(page, "Cancel").click();
+
+  await row(page, "ubuntu-lts").click();
+  await btn(page, "Edit").click();
+  const box = page.getByLabel("Start after saving");
+  await expect(box).toBeChecked();
+  await expect(page.getByText("Changes take effect at the next start.")).toHaveCount(0);
+  await page.getByLabel("CPUs").fill("2");
+  await expect(btn(page, "Save and start")).toBeEnabled();
+  // Unchecked, it is a plain save; the choice survives a switch to YAML and back.
+  await box.uncheck();
+  await expect(btn(page, "Save")).toBeEnabled();
+  await btn(page, "YAML").click();
+  await expect(page.getByLabel("Start after saving")).not.toBeChecked();
+  await btn(page, "Form").click();
+  await expect(page.getByLabel("Start after saving")).not.toBeChecked();
+  // Closing the editor forgets the choice: it opens checked again.
+  await btn(page, "Cancel").click();
+  await btn(page, "Edit").click();
+  await expect(page.getByLabel("Start after saving")).toBeChecked();
+
+  await page.getByLabel("CPUs").fill("2");
+  await fake(page, "__fake.hold()");
+  await btn(page, "Save and start").click();
+  await expect(row(page, "ubuntu-lts")).toContainText("Starting…");
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("limactl start ubuntu-lts");
+  await fake(page, "__fake.release()");
+  await expect(page.getByText(/^Started in \d+ s$/)).toBeVisible({ timeout: 8000 });
+  await expect(row(page, "ubuntu-lts")).toContainText("Running");
+  await expect(page.getByRole("main")).toContainText(/CPUs\s*2/);
 });
 
 test("a broken instance shows Lima's error, its log, and the YAML way out", async ({ page }) => {

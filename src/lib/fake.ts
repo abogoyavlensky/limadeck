@@ -342,7 +342,7 @@ export function fakeBackend(): Backend {
         command: parts.length ? `limactl edit ${name} --tty=false --set '${parts.join(" | ")}'` : null,
       };
     },
-    save_edit: ({ name, fields }) => {
+    save_edit: ({ name, fields, start }) => {
       const n = name as string;
       const i = find(n);
       const f = fields as Fields;
@@ -364,6 +364,9 @@ export function fakeBackend(): Backend {
       };
       if (i.status === "Running")
         return job(n, "saveAndRestart", `limactl stop ${n} --tty=false`, [`INFO[%t] Stopping`, `$ limactl edit ${n} --tty=false --set …`, `INFO[%t] Instance "${n}" configuration edited`, `$ limactl start ${n} --tty=false --progress`, ...startLines(n)], apply);
+      // As in commands.rs: a stopped VM starts after the edit when asked.
+      if (start && i.status === "Stopped")
+        return job(n, "saveAndStart", `limactl edit ${n} --tty=false --set …`, [`INFO[%t] Instance "${n}" configuration edited`, `$ limactl start ${n} --tty=false --progress`, ...startLines(n)], () => apply() ?? (setStatus(n, "Running"), null));
       return job(n, "edit", `limactl edit ${n} --tty=false --set …`, [`INFO[%t] Instance "${n}" configuration edited`], apply);
     },
     read_yaml: ({ name }) => yaml[name as string] ?? yamlOf(find(name as string)),
@@ -372,7 +375,7 @@ export function fakeBackend(): Backend {
       const bad = t.split("\n").findIndex((l) => /:\s*\[\s*$/.test(l) || l.includes("invalid"));
       return bad >= 0 ? `failed to unmarshal YAML (lima.yaml): [${bad + 1}:1] sequence end token ']' not found` : null;
     },
-    save_yaml: ({ name, text }) => {
+    save_yaml: ({ name, text, start }) => {
       const n = name as string;
       const i = find(n);
       const err = commands.validate_yaml({ text }) as string | null;
@@ -382,6 +385,8 @@ export function fakeBackend(): Backend {
         if (i.status === "Broken") instances = instances.map((x) => (x.name === n ? inst(n, "Stopped") : x));
         return null;
       };
+      if (start && i.status === "Stopped")
+        return job(n, "saveAndStart", `write ${i.dir}/lima.yaml`, [`$ limactl start ${n} --tty=false --progress`, ...startLines(n)], () => finish() ?? (setStatus(n, "Running"), null));
       return job(n, i.status === "Running" ? "saveAndRestart" : "saveYaml", `write ${i.dir}/lima.yaml`, [], finish);
     },
     open_shell: ({ name }) => {

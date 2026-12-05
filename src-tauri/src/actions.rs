@@ -152,7 +152,7 @@ async fn run(app: &AppHandle, limactl: &str, job: &Job) -> Finished {
             .find(|i| i.name == job.name)
             .map(|i| PathBuf::from(&i.dir));
         match (job.action, dir) {
-            (Action::Start | Action::Restart | Action::SaveAndRestart, Some(dir)) => {
+            (Action::Start | Action::Restart | Action::SaveAndRestart | Action::SaveAndStart, Some(dir)) => {
                 host_agent_log(&dir, error.as_deref().is_some_and(points_at_host_agent)).await
             }
             _ => Vec::new(),

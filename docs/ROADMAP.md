@@ -63,7 +63,9 @@ packaging and signing scripts, and Tauri's updater replaces Quel's Wails updater
   with a re-check button.
 - **The app needs no network** except to check for updates.
 - **Saving a running VM restarts it.** `limactl edit` refuses running instances, so saving the
-  form or the YAML of a running VM is stop → save → start, labelled "Save and restart".
+  form or the YAML of a running VM is stop → save → start, labelled "Save and restart". A
+  stopped VM is started after saving unless the user unchecks "Start after saving" (checked
+  each time the editor opens): "Save and start".
 - **A shell is a session of the instance, not of the window.** The built-in terminal keeps one
   `limactl shell` session per running VM, with its scrollback, while the user moves between
   instances and screens or hides the window. Quitting ends the sessions, never the VMs. An
@@ -135,7 +137,8 @@ other.
 - [x] Create from template matching `C-Create` (the design's "Your templates" row is not in
       v1; a YAML file can be picked instead): the templates come from `limactl`. Fields are
       name (checked against Lima's naming rules and existing instances), CPUs, memory, disk,
-      and mounts (a folder picker plus a writable toggle). It can optionally start after
+      and mounts (a folder picker plus a writable toggle; none by default, so a new VM sees
+      no host folders until the user adds one). It can optionally start after
       creating, with the output streamed.
 - [x] Edit form matching `C-Edit`: CPUs, memory, disk and mounts, applied with
       `limactl edit --set`. Limits Lima enforces (such as a disk that can't shrink) are shown in

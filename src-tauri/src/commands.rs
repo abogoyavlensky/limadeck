@@ -233,7 +233,9 @@ pub fn edit_fields(app: AppHandle, name: String) -> Res<Fields> {
 /// Saves the form. `limactl edit` refuses a running instance, so on a
 /// running one this stops, edits and starts again (Save & restart).
 #[tauri::command]
-pub fn save_edit(app: AppHandle, name: String, fields: Fields) -> Res<()> {
+/// Saves the form. A running VM is stopped and started again around the
+/// edit; a stopped one is started after it when `start` is set.
+pub fn save_edit(app: AppHandle, name: String, fields: Fields, start: bool) -> Res<()> {
     let inst = instance(&app, &name)?;
     let (errors, expr) = check_edit(&inst, &fields);
     if let Some(e) = errors.first() {
@@ -246,6 +248,8 @@ pub fn save_edit(app: AppHandle, name: String, fields: Fields) -> Res<()> {
             Action::SaveAndRestart,
             vec![Step::Limactl(lc::stop(&name, false)), edit_step, Step::Limactl(lc::start(&name))],
         )
+    } else if start && inst.status == Status::Stopped {
+        (Action::SaveAndStart, vec![edit_step, Step::Limactl(lc::start(&name))])
     } else {
         (Action::Edit, vec![edit_step])
     };
@@ -270,11 +274,14 @@ pub async fn validate_yaml(app: AppHandle, text: String) -> Res<Option<String>> 
 /// Writes the YAML editor's text as `lima.yaml` after `limactl validate`
 /// accepts it. A running instance is stopped first and started after.
 #[tauri::command]
-pub fn save_yaml(app: AppHandle, name: String, text: String) -> Res<()> {
+/// Writes the YAML, with the same restart or `start` as [`save_edit`].
+pub fn save_yaml(app: AppHandle, name: String, text: String, start: bool) -> Res<()> {
     let inst = instance(&app, &name)?;
     let write = Step::WriteYaml { dir: PathBuf::from(&inst.dir), text };
     let (action, steps) = if inst.status == Status::Running {
         (Action::SaveAndRestart, vec![Step::Limactl(lc::stop(&name, false)), write, Step::Limactl(lc::start(&name))])
+    } else if start && inst.status == Status::Stopped {
+        (Action::SaveAndStart, vec![write, Step::Limactl(lc::start(&name))])
     } else {
         (Action::SaveYaml, vec![write])
     };

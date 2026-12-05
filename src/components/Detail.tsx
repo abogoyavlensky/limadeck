@@ -21,7 +21,7 @@ export function Detail({ inst }: { inst: Instance }) {
   // After a failure, until the next action: the next steps that make sense.
   const failed = !live && run?.ok === false ? run.action : null;
   const tryAgain = !running && (failed === "start" || failed === "restart");
-  const editYaml = tryAgain || failed === "saveAndRestart" || failed === "edit" || failed === "saveYaml";
+  const editYaml = tryAgain || failed === "saveAndRestart" || failed === "saveAndStart" || failed === "edit" || failed === "saveYaml";
   const forceStop = hungStop || (running && (failed === "stop" || failed === "forceStop"));
   const stop = () => act(() => api.stop(inst.name, true));
 

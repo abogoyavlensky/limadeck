@@ -1,6 +1,6 @@
 # Shape: Instances below the traffic lights, no default mount, start after saving
 
-**Status: in progress on `shape/sidebar-mounts-edit-start` · 3/4** · base `f32270b` · 2026-12-05
+**Status: in progress on `shape/sidebar-mounts-edit-start` · 4/4** · base `f32270b` · 2026-12-05
 
 Origin: a discussion on 2026-12-05 about five screenshots from the owner's Mac: the Instances
 row beside the traffic lights, a port opened in the guest that the Port forwards card doesn't
@@ -33,11 +33,12 @@ stopped VM ends with a second click on Start.
    `core::edit::Fields::new_vm`) are empty and point at each other. An empty list shows "No host
    folders are mounted." above "+ Add mount", in Create and Edit.
    > Deviation: the empty-list line already existed in `MountsEditor`; it was kept as it is.
-4. [ ] **"Start after saving" when editing a stopped VM.** When the VM is stopped, a checkbox
+4. [x] **"Start after saving" when editing a stopped VM.** When the VM is stopped, a checkbox
    replaces the "Changes take effect at the next start" hint on the left of the editor footer.
-   It is checked each time the editor opens, and while it is checked the button says "Save and
-   start". The form and the YAML editor both get it (they share `Footer`). A running VM is
-   unchanged: "Save and restart", no checkbox.
+   It is checked each time the editor opens and keeps its state when switching between Form
+   and YAML; while it is checked the button says "Save and start", and the save and the start
+   run as one job (`SaveAndStart`, "Starting…", the host agent's log on failure). A running VM
+   is unchanged, and a Broken one keeps the hint and a plain Save.
 
 ## UX principles
 

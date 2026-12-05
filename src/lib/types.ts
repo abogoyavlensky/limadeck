@@ -10,6 +10,7 @@ export type Action =
   | "restart"
   | "edit"
   | "saveAndRestart"
+  | "saveAndStart"
   | "saveYaml"
   | "delete";
 

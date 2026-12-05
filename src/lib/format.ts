@@ -6,6 +6,7 @@ export function busyLabel(action: Action): string {
     case "create":
       return "Creating…";
     case "start":
+    case "saveAndStart":
       return "Starting…";
     case "stop":
     case "forceStop":
@@ -27,6 +28,7 @@ export function actionNoun(action: Action): string {
     case "create":
       return "create";
     case "start":
+    case "saveAndStart":
       return "start";
     case "stop":
     case "forceStop":
@@ -48,6 +50,7 @@ export function doneLabel(action: Action): string {
     case "create":
       return "Created";
     case "start":
+    case "saveAndStart":
       return "Started";
     case "stop":
     case "forceStop":
@@ -73,6 +76,8 @@ export function failedTitle(action: Action): string {
     case "restart":
     case "saveAndRestart":
       return "The restart did not finish";
+    case "saveAndStart":
+      return "The save and start did not finish";
     case "stop":
     case "forceStop":
       return "The VM did not stop";
