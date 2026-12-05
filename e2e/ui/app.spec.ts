@@ -195,12 +195,16 @@ test("creating a VM: suggested name, checks, progress, then the new VM", async (
   await expect(dialog.getByText("Use letters, digits")).toBeVisible();
   await dialog.getByLabel("Name").fill("tiny");
   await dialog.getByLabel("CPUs").fill("2");
+  // No host folder is mounted unless the user adds one.
+  await expect(dialog.getByText("No host folders are mounted.")).toBeVisible();
+  await expect(dialog.getByLabel("Mount path 1")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Create VM" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row(page, "tiny")).toContainText(/Creating…/);
   await expect(page.getByRole("log", { name: "Output" })).toContainText("Downloaded the image");
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible({ timeout: 8000 });
   await expect(row(page, "tiny")).toContainText("Running");
+  await expect(page.getByText("No mounts", { exact: true })).toBeVisible();
 });
 
 test("deleting needs the name typed; protected instances can't be deleted", async ({ page }) => {

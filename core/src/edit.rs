@@ -44,15 +44,12 @@ impl Fields {
         }
     }
 
-    /// What a new VM starts with in the Create form: Lima's own defaults
-    /// (4 CPUs, 4 GiB, 100 GiB, the home folder read-only).
+    /// What a new VM starts with in the Create form: Lima's default sizes
+    /// (4 CPUs, 4 GiB, 100 GiB) and no mounts, so the VM sees none of the
+    /// host's folders until the user adds one. `CreateDialog.tsx` has the
+    /// same values.
     pub fn new_vm() -> Fields {
-        Fields {
-            cpus: 4,
-            memory_gib: 4.0,
-            disk_gib: 100.0,
-            mounts: vec![MountField { location: "~".into(), writable: false }],
-        }
+        Fields { cpus: 4, memory_gib: 4.0, disk_gib: 100.0, mounts: vec![] }
     }
 }
 
@@ -170,8 +167,9 @@ mod tests {
     fn create_sets_everything() {
         assert_eq!(
             create_expression(&Fields::new_vm()),
-            r#".cpus = 4 | .memory = "4GiB" | .disk = "100GiB" | .mounts = [{"location":"~","writable":false}]"#
+            r#".cpus = 4 | .memory = "4GiB" | .disk = "100GiB" | .mounts = []"#
         );
+        assert!(check(&Fields::new_vm(), None).is_empty(), "no mounts is a valid new VM");
     }
 
     #[test]

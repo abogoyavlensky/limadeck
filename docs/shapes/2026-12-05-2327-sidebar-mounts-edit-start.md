@@ -1,6 +1,6 @@
 # Shape: Instances below the traffic lights, no default mount, start after saving
 
-**Status: in progress on `shape/sidebar-mounts-edit-start` · 0/4** · base `f32270b` · 2026-12-05
+**Status: in progress on `shape/sidebar-mounts-edit-start` · 3/4** · base `f32270b` · 2026-12-05
 
 Origin: a discussion on 2026-12-05 about five screenshots from the owner's Mac: the Instances
 row beside the traffic lights, a port opened in the guest that the Port forwards card doesn't
@@ -17,22 +17,22 @@ stopped VM ends with a second click on Start.
 
 ## Items
 
-1. [ ] **Instances and + sit below the traffic lights.** On macOS the top of the sidebar is an
-   empty drag band as tall as the traffic lights' row (still in physical points, CSS px ÷
-   zoom), and the Instances row is a normal row under it, aligned with the instance rows. The
-   + button no longer shrinks to fit the band. Linux is unchanged. The ROADMAP's Design and
-   Window chrome rows (lines 22 and 24) say Instances is below the traffic lights.
-2. [ ] **The Port forwards card always says that guest ports are forwarded automatically.**
-   The sentence shows on every instance, also when it has rules (today it shows only when the
-   list is empty, `Detail.tsx:133`). Config rules such as the docker socket stay listed with
-   it. The text must make clear that the rows are rules from the config, not every port that
-   is forwarded right now. It wraps in a narrow column, as it does today.
-3. [ ] **New VM starts with no mounts.** The Create form opens with an empty Mounts list, and
-   the VM is created with `.mounts = []`. Today `~` read-only is hard-coded twice:
-   `CreateDialog.tsx:24` and `core::edit::Fields::new_vm`. Keep them in sync, and fix the doc
-   comment that calls `~` "Lima's own defaults". An empty Mounts list in the form shows a short
-   line that no folders are shared, above "+ Add mount", in both Create and Edit (they share
-   `MountsEditor`).
+1. [x] **Instances and + sit below the traffic lights.** On macOS the top of the sidebar is an
+   empty drag band as tall as the traffic lights' row (38 physical points, CSS px ÷ zoom), and
+   the Instances row is a normal row under it, aligned with the instance rows; it still drags
+   the window. The + button is a plain 26px button again. Linux is unchanged. The ROADMAP's
+   Design and Window chrome rows say Instances is below the traffic lights.
+2. [x] **The Port forwards card always says that guest ports are forwarded automatically.**
+   With no rules it reads "Ports opened in the guest are forwarded to localhost automatically."
+   With rules, the rows come first and the line under them says "The rules above come from the
+   instance's config. Other ports opened in the guest are forwarded to localhost
+   automatically." It wraps in a narrow column. The fake docker instance now has the docker
+   template's socket rule, so the case from the owner's screenshot is covered.
+3. [x] **New VM starts with no mounts.** The Create form opens with an empty Mounts list, and
+   the VM is created with `.mounts = []`. Both defaults (the form's and
+   `core::edit::Fields::new_vm`) are empty and point at each other. An empty list shows "No host
+   folders are mounted." above "+ Add mount", in Create and Edit.
+   > Deviation: the empty-list line already existed in `MountsEditor`; it was kept as it is.
 4. [ ] **"Start after saving" when editing a stopped VM.** When the VM is stopped, a checkbox
    replaces the "Changes take effect at the next start" hint on the left of the editor footer.
    It is checked each time the editor opens, and while it is checked the button says "Save and

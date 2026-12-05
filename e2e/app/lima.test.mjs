@@ -100,7 +100,8 @@ test("phase 2: create a VM from a template in the app, started after creating", 
   await fill(driver, label("CPUs"), 1);
   await fill(driver, label("Memory (GiB)"), 1);
   await fill(driver, label("Disk (GiB)"), 3);
-  await click(driver, button("Remove mount 1"));
+  // A new VM mounts nothing by default.
+  await waitFor(driver, text("No host folders are mounted."));
   await click(driver, button("Create VM"));
   await waitGone(driver, dialog);
   await waitText(driver, row(UI), /Creating…/, 10_000);
