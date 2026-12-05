@@ -114,4 +114,46 @@ stopped VM ends with a second click on Start.
 
 ## Result
 
-_Filled in by `impl`: what shipped, deviations from this shape, owner checks still to do, follow-ups (with backlog paths), and one line on what this shape could have said better._
+**Shipped.** On macOS the sidebar starts with an empty drag band for the traffic lights, and
+Instances with its + button is the row below it. The Port forwards card always says that ports
+opened in the guest are forwarded to localhost automatically; with rules it says the rows are
+the config's rules. New VMs start with no mounts. Editing a stopped VM offers "Start after
+saving", checked each time the editor opens; checked, "Save and start" saves and starts the VM
+in one job.
+
+Built as a `SaveAndStart` action (`core::commands`, labels in `format.ts`), a `start` flag on
+the `save_edit` and `save_yaml` commands and their fake mirrors, the footer in `EditView.tsx`,
+an empty `Fields::new_vm` and Create default, and the sidebar band in `Sidebar.tsx`. ROADMAP:
+the Design and Window chrome rows, the "Saving a running VM restarts it" rule (now covering
+Save and start) and the Create item (no default mounts).
+
+**Deviations**
+- Item 3: the empty-mounts line already existed ("No host folders are mounted.") and was kept.
+- Item 4: a Broken instance's YAML editor keeps the hint and a plain Save; the checkbox is
+  only for Stopped. A failed Save and start is titled "The save and start did not finish" (the
+  edit or the start may have failed) and offers Edit YAML, like a failed Save and restart.
+- The shots spec also renders `edit-stopped` (the new footer).
+
+**Verified**
+- Check: `npm run lint`, `npx tsc -b`, `npm test`, `cargo fmt --all --check`, clippy and
+  `cargo test --workspace` (dev container), `bash scripts/test-release.sh`.
+- `npm run e2e:ui`: 29 pass, with new specs for the sidebar band (macOS below 38 physical
+  points, Linux at the top), the port forwards sentence with and without rules (the docker
+  socket case), Create with no mounts, and Start after saving (default, uncheck, kept across
+  Form/YAML, reset on reopen, Save and start reaching Running, no checkbox when running).
+- `e2e/dev.sh e2e/app/run.sh`: 14/14 against real Lima, including create with no default mount
+  and a new "Save and start boots with the change" test that replaces the header's Start, and
+  1/1 without Lima.
+- Looked at the re-rendered screenshots (`main`, `edit-stopped`, `create`, `edit-yaml`).
+- Codex reviewed each checkpoint and the whole branch: no findings.
+
+**Owner checks (Mac)**
+- The Instances row sits below the traffic lights with no overlap at 75%, 125% and 175%, and
+  the band above it drags the window.
+- Save and start on a real stopped VM.
+
+**Lessons** added to `docs/KNOWLEDGE.md`: `e2e/dev.sh` joins its arguments into one
+`bash -lc`, so `e2e/dev.sh bash -c '…'` silently runs only part of the chain.
+
+**What the shape could have said better:** that `MountsEditor` already had an empty-list line,
+and what a Broken instance's footer should do.
