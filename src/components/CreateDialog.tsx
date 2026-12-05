@@ -91,7 +91,7 @@ function CreateForm() {
 
   return (
     <div className="flex h-full min-h-0">
-      <nav aria-label="Templates" className="flex w-[230px] flex-none flex-col gap-4 overflow-y-auto border-r border-line bg-sidebar p-3">
+      <nav aria-label="Templates" className="flex w-[min(230px,38%)] flex-none flex-col gap-4 overflow-y-auto border-r border-line bg-sidebar p-3">
         <div className="flex flex-col gap-px">
           <div className="px-2 pb-1 text-[11.5px] font-semibold text-ink-4">Lima templates</div>
           {loadError && <div className="px-2 text-[12px] text-bad-ink">{loadError}</div>}
@@ -143,7 +143,7 @@ function CreateForm() {
           <div className="flex flex-col rounded-[10px] border border-line">
             <label className="flex min-h-[44px] items-center justify-between gap-3 border-b border-line-soft py-[7px] pr-2 pl-[14px]">
               Name
-              <span className="flex flex-col items-end gap-1">
+              <span className="flex min-w-0 flex-col items-end gap-1">
                 <TextInput
                   aria-label="Name"
                   value={name}
@@ -152,7 +152,7 @@ function CreateForm() {
                     nameTouched.current = true;
                     setName(e.target.value);
                   }}
-                  className="w-[220px] font-mono text-[12.5px]"
+                  className="w-[220px] max-w-full font-mono text-[12.5px]"
                 />
               </span>
             </label>
