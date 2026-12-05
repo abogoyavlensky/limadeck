@@ -102,6 +102,11 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   `__fake.hold()` first and `__fake.release()` after.
 - CodeMirror auto-indents typed newlines, so e2e edits to YAML change single
   lines at the end of the document instead of typing whole blocks.
+- `e2e/dev.sh` joins its arguments into one `bash -lc "$*"`, so
+  `e2e/dev.sh bash -c 'cargo fmt --check && cargo test'` runs `bash -c cargo`
+  (cargo prints its help and exits 0), then `cargo test`: the first command
+  is skipped silently. Pass a chain as one string, `e2e/dev.sh 'cargo fmt --all --check && cargo test --workspace'`, or
+  one command per call.
 - The disk on the dev machine is tight: debug builds use line tables only
   (`[profile.dev]` in Cargo.toml), and test VMs use `template:alpine` with
   1 CPU, 1 GiB and 3 GiB of disk.
