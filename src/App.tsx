@@ -74,9 +74,15 @@ function Notice() {
 export default function App() {
   const ready = useApp((s) => s.ready);
   const lima = useApp((s) => s.snap.lima.state);
+  const zoom = useApp((s) => s.info?.zoom ?? 1);
   useEffect(() => {
     void init();
   }, []);
+  // The webview is zoomed natively; CSS reads the level as --zoom to keep
+  // things that sit beside native chrome (the traffic lights) in place.
+  useEffect(() => {
+    document.documentElement.style.setProperty("--zoom", String(zoom));
+  }, [zoom]);
 
   if (!ready || lima === "checking")
     return (

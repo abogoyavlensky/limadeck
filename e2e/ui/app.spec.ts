@@ -337,3 +337,39 @@ test("Open shell after a failed action shows the terminal, and a session that ca
   await expect(page.getByRole("region", { name: "Session ended" })).toContainText("flaky is not running. Start it to open a shell.");
   await expect(btn(page, "Reconnect")).toHaveCount(0);
 });
+
+const zoomLevel = (page: Page) => page.evaluate(() => document.documentElement.style.getPropertyValue("--zoom"));
+
+test("zoom shortcuts on Linux step the level, stop at the ends, reset to 125%, and are kept", async ({ page }) => {
+  await page.goto("/?platform=linux");
+  await expect(row(page, "default")).toBeVisible();
+  await expect.poll(() => zoomLevel(page)).toBe("1.25");
+  await page.keyboard.press("Control+Equal");
+  await expect.poll(() => zoomLevel(page)).toBe("1.5");
+  await page.keyboard.press("Control+Minus");
+  await page.keyboard.press("Control+Minus");
+  await expect.poll(() => zoomLevel(page)).toBe("1.1");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Control+Minus");
+  await expect.poll(() => zoomLevel(page)).toBe("0.75");
+  await page.keyboard.press("Control+0");
+  await expect.poll(() => zoomLevel(page)).toBe("1.25");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Control+Shift+Equal");
+  await expect.poll(() => zoomLevel(page)).toBe("1.75");
+  await page.reload();
+  await expect(row(page, "default")).toBeVisible();
+  await expect.poll(() => zoomLevel(page)).toBe("1.75");
+});
+
+test("zoom shortcuts work while the terminal has focus, and the shell doesn't see them", async ({ page }) => {
+  await page.goto("/?platform=linux");
+  await row(page, "default").click();
+  await btn(page, "Open shell").click();
+  await expect.poll(() => termText(page, "default")).toContain("Welcome to the fake shell on default.");
+  await page.getByRole("application", { name: "Terminal for default" }).click();
+  const before = await termText(page, "default");
+  await page.keyboard.press("Control+Equal");
+  await page.keyboard.press("Control+0");
+  await page.keyboard.press("Control+Minus");
+  await expect.poll(() => zoomLevel(page)).toBe("1.1");
+  expect(await termText(page, "default")).toBe(before);
+});

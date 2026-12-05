@@ -79,11 +79,14 @@ pub struct AppInfo {
     terminals: Vec<TerminalChoice>,
     terminal: Terminal,
     open_at_login: bool,
+    zoom: f64,
+    sidebar_width: f64,
 }
 
 #[tauri::command]
 pub fn app_info(app: AppHandle, st: State<'_, AppState>) -> AppInfo {
     let updates_off = std::env::var("LIMADECK_UPDATES").is_ok_and(|v| v == "off");
+    let s = st.settings.lock().unwrap().clone();
     AppInfo {
         version: app.package_info().version.to_string(),
         home: std::env::var("HOME").unwrap_or_default(),
@@ -93,8 +96,10 @@ pub fn app_info(app: AppHandle, st: State<'_, AppState>) -> AppInfo {
             .into_iter()
             .map(|t| TerminalChoice { id: t, label: t.label() })
             .collect(),
-        terminal: st.settings.lock().unwrap().terminal,
+        terminal: s.terminal,
         open_at_login: app.autolaunch().is_enabled().unwrap_or(false),
+        zoom: s.zoom,
+        sidebar_width: s.sidebar_width,
     }
 }
 
@@ -344,6 +349,17 @@ pub fn set_terminal(app: AppHandle, st: State<'_, AppState>, terminal: Terminal)
     let mut s = st.settings.lock().unwrap();
     s.terminal = terminal;
     crate::settings::save(&app, &s)
+}
+
+/// Zooms the window in, out or back to the default; returns the new level.
+#[tauri::command]
+pub fn zoom(app: AppHandle, direction: limadeck_core::view::Zoom) -> Res<f64> {
+    crate::view::zoom(&app, direction)
+}
+
+#[tauri::command]
+pub fn set_sidebar_width(app: AppHandle, width: f64) -> Res<f64> {
+    crate::view::set_sidebar_width(&app, width)
 }
 
 #[tauri::command]
