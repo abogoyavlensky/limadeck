@@ -2,7 +2,6 @@ import { Plus, SquareTerminal } from "lucide-react";
 import { cn } from "cn";
 import { statusText } from "@/lib/format";
 import { openDialog, select, useApp } from "@/lib/store";
-import { Logo } from "./Logo";
 import { StatusDot } from "./ui";
 
 export function Sidebar() {
@@ -18,28 +17,31 @@ export function Sidebar() {
   ].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <aside className="flex w-[232px] flex-none flex-col gap-[14px] border-r border-line bg-sidebar px-[10px] pt-[14px] pb-[10px]">
-      {/* The window's traffic lights sit here on macOS (overlay title bar). */}
-      {mac && <div data-tauri-drag-region className="-mx-[10px] -mt-[14px] h-[38px] flex-none" />}
-      <div data-tauri-drag-region className="flex items-center gap-[9px] px-[6px] py-1">
-        <Logo size={24} />
-        <span data-tauri-drag-region className="text-[14px] font-semibold tracking-[-0.01em]">
-          LimaDeck
+    <aside className="flex min-w-0 flex-auto flex-col gap-1 bg-sidebar px-[10px] pt-[14px] pb-[10px]">
+      {/* On macOS the traffic lights sit at the left of this row (overlay
+          title bar). They are native and don't zoom, so the row keeps their
+          height and clears them in physical points: CSS px divided by --zoom. */}
+      <div
+        data-tauri-drag-region
+        className={cn("flex flex-none items-center justify-between gap-2", mac ? "-mx-[10px] -mt-[14px] pr-[10px]" : "pl-2")}
+        style={mac ? { height: "calc(38px / var(--zoom, 1))", paddingLeft: "calc(80px / var(--zoom, 1))" } : undefined}
+      >
+        {/* The label gives way first, so + stays visible in a 180px sidebar at 75%. */}
+        <span data-tauri-drag-region className="min-w-0 truncate text-[11.5px] font-semibold text-ink-4">
+          Instances
         </span>
+        <button
+          type="button"
+          aria-label="New VM"
+          title="New VM"
+          onClick={() => openDialog({ kind: "create" })}
+          // Never taller than the traffic lights' row, even at 175%.
+          className="inline-flex size-[min(26px,calc(38px/var(--zoom,1)))] flex-none items-center justify-center rounded-[6px] text-ink-icon hover:bg-selected"
+        >
+          <Plus size={16} strokeWidth={2} />
+        </button>
       </div>
       <nav aria-label="Instances" className="flex min-h-0 flex-col gap-px overflow-y-auto">
-        <div className="flex items-center justify-between gap-2 pb-1 pl-2">
-          <span className="text-[11.5px] font-semibold text-ink-4">Instances</span>
-          <button
-            type="button"
-            aria-label="New VM"
-            title="New VM"
-            onClick={() => openDialog({ kind: "create" })}
-            className="inline-flex size-[26px] items-center justify-center rounded-[6px] text-ink-icon hover:bg-selected"
-          >
-            <Plus size={16} strokeWidth={2} />
-          </button>
-        </div>
         {rows.map(({ name, status }) => {
           const busy = snap.busy[name];
           const current = selected === name;

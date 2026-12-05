@@ -54,6 +54,25 @@ test("phase 0: finds Lima and starts with no instances", async () => {
   await waitFor(driver, text("limactl 2.", "span"));
 });
 
+test("zoom: Ctrl shortcuts zoom the real webview and Ctrl+0 returns to 125%", async () => {
+  const zoomKey = (k) => driver.actions().keyDown(Key.CONTROL).sendKeys(k).keyUp(Key.CONTROL).perform();
+  const level = () => driver.executeScript('return document.documentElement.style.getPropertyValue("--zoom")');
+  const cssWidth = () => driver.executeScript("return window.innerWidth");
+  await zoomKey("0");
+  await driver.wait(async () => (await level()) === "1.25", 5_000, "zoom 1.25 after Ctrl+0");
+  const w125 = await cssWidth();
+  await zoomKey("=");
+  await driver.wait(async () => (await level()) === "1.5", 5_000, "zoom 1.5 after Ctrl+=");
+  // The webview itself zooms: the page has fewer CSS px across.
+  await driver.wait(async () => Math.abs((await cssWidth()) - (w125 * 1.25) / 1.5) <= 2, 5_000, "a narrower page at 150%");
+  await zoomKey("0");
+  await driver.wait(async () => (await cssWidth()) === w125, 5_000, "the width back at 125%");
+  // Back to 100% for the rest: WebDriver's clicks ignore the zoom (see run.sh).
+  await zoomKey("-");
+  await zoomKey("-");
+  await driver.wait(async () => (await level()) === "1", 5_000, "zoom 1 for the tests that click");
+});
+
 test("phase 0: an instance created and deleted in a terminal shows up live", async () => {
   limactl("create", "--tty=false", `--name=${CLI}`, "--cpus=1", "--memory=1", "--disk=3", "--mount-none", "template:alpine");
   const t0 = Date.now();

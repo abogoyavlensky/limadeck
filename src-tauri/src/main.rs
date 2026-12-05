@@ -12,6 +12,7 @@ mod settings;
 mod state;
 mod terminal;
 mod tray;
+mod view;
 mod watcher;
 
 use std::sync::atomic::Ordering;
@@ -57,6 +58,7 @@ fn main() {
         .setup(move |app| {
             let handle = app.handle().clone();
             *app.state::<AppState>().settings.lock().unwrap() = settings::load(&handle);
+            view::restore(&handle);
 
             #[cfg(target_os = "macos")]
             {
@@ -121,6 +123,8 @@ fn main() {
             commands::reveal,
             commands::set_terminal,
             commands::set_open_at_login,
+            commands::zoom,
+            commands::set_sidebar_width,
             commands::take_pending_select,
         ])
         .build(tauri::generate_context!())

@@ -12,6 +12,7 @@ import type {
   OutputLine,
   Snapshot,
   TerminalId,
+  ZoomDirection,
 } from "./types";
 
 type Unlisten = () => void;
@@ -68,6 +69,8 @@ export const api = {
   setTerminal: (terminal: TerminalId) => call<void>("set_terminal", { terminal }),
   setOpenAtLogin: (enabled: boolean) => call<boolean>("set_open_at_login", { enabled }),
   takePendingSelect: () => call<string | null>("take_pending_select"),
+  zoom: (direction: ZoomDirection) => call<number>("zoom", { direction }),
+  setSidebarWidth: (width: number) => call<number>("set_sidebar_width", { width }),
 };
 
 export interface Events {
@@ -80,6 +83,8 @@ export interface Events {
   "shell-output": { name: string; id: number; data: number[] };
   "shell-exit": { name: string; id: number; code: number | null; reason: string };
   menu: "settings" | "new-vm" | "check-updates";
+  /** The new zoom level, from the View menu or a shortcut. */
+  zoom: number;
 }
 
 export async function on<K extends keyof Events>(event: K, cb: (payload: Events[K]) => void): Promise<Unlisten> {

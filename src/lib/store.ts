@@ -1,8 +1,9 @@
 import { create } from "zustand";
-import { api, errorText, on } from "./api";
+import { api, errorText, inTauri, on } from "./api";
 import type { Action, AppInfo, LogLine, Origin, Snapshot } from "./types";
 import { checkForUpdates, startUpdateChecks } from "./updates";
 import { forgetSessionsOfMissing, openTerminal, wireShells } from "./shells";
+import { zoomKey } from "./zoom";
 
 export interface Run {
   action: Action;
@@ -161,9 +162,33 @@ export function stopEditing() {
 
 let started = false;
 
+/**
+ * The zoom shortcuts, caught before the terminal or the YAML editor can take
+ * them. The backend applies the level and announces it with a `zoom` event.
+ */
+function onZoomKey(e: KeyboardEvent) {
+  const z = zoomKey(e, get().info?.platform === "macos", inTauri);
+  if (!z) return;
+  e.stopPropagation();
+  // The View menu's accelerator acts on it once the page lets it through.
+  if (z.menu) return;
+  e.preventDefault();
+  api.zoom(z.direction).catch((err) => set({ notice: `The zoom level wasn't saved: ${errorText(err)}` }));
+}
+
+/** Saves a dragged or reset sidebar width; the width on screen stays either way. */
+export function saveSidebarWidth(px: number) {
+  api
+    .setSidebarWidth(px)
+    .then((sidebarWidth) => set((s) => (s.info ? { info: { ...s.info, sidebarWidth } } : {})))
+    .catch((err) => set({ notice: `The sidebar width wasn't saved: ${errorText(err)}` }));
+}
+
 export async function init() {
   if (started) return;
   started = true;
+  window.addEventListener("keydown", onZoomKey, true);
+  await on("zoom", (zoom) => set((s) => (s.info ? { info: { ...s.info, zoom } } : {})));
   await on("snapshot", applySnapshot);
   await on("action-started", (e) => {
     set((s) => ({

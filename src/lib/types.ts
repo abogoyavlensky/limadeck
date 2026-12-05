@@ -72,6 +72,10 @@ export interface AppInfo {
   terminals: { id: TerminalId; label: string }[];
   terminal: TerminalId;
   openAtLogin: boolean;
+  /** The window's zoom level (1.25 is 125%). */
+  zoom: number;
+  /** The sidebar's width in CSS px, before zoom. */
+  sidebarWidth: number;
 }
 
 export interface MountField {
@@ -128,3 +132,5 @@ export interface ActionFinished {
 }
 
 export type LogLine = [level: string, message: string];
+
+export type ZoomDirection = "in" | "out" | "reset";

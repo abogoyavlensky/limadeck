@@ -4,6 +4,7 @@
 // Lima rarely produces on demand. URL parameters pick a scenario:
 //   ?lima=missing | tooOld        Lima not usable
 //   ?instances=none               no instances
+//   ?platform=linux               app_info reports Linux (no traffic lights, Ctrl shortcuts)
 // Tests drive it further through `window.__fake`.
 import type { Backend } from "./api";
 import type { Action, CreateRequest, Fields, FieldError, Instance, LogLine, Origin, Snapshot, Status, TerminalId } from "./types";
@@ -97,6 +98,16 @@ export function fakeBackend(): Backend {
   const yaml: Record<string, string> = {};
   let terminal: TerminalId = "limadeck";
   let openAtLogin = false;
+  // Zoom and the sidebar's width are kept across reloads, as the real backend
+  // keeps them in settings.json. Zoom is only recorded here: the page is not
+  // scaled, so tests check the level, not pixels.
+  const ZOOM_STEPS = [0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75];
+  const saved = (key: string, fallback: number) => {
+    const v = Number(sessionStorage.getItem(`fake.${key}`));
+    return v > 0 ? v : fallback;
+  };
+  let zoom = saved("zoom", 1.25);
+  let sidebarWidth = saved("sidebarWidth", 232);
   const limaState = (params.get("lima") as Snapshot["lima"]["state"]) ?? "ok";
   let lima: Snapshot["lima"] = {
     state: limaState,
@@ -207,7 +218,7 @@ export function fakeBackend(): Backend {
     app_info: () => ({
       version: "0.1.0",
       home,
-      platform: "macos",
+      platform: params.get("platform") ?? "macos",
       updatesEnabled: params.get("updates") === "on",
       terminals: [
         { id: "limadeck", label: "LimaDeck" },
@@ -217,6 +228,8 @@ export function fakeBackend(): Backend {
       ],
       terminal,
       openAtLogin,
+      zoom,
+      sidebarWidth,
     }),
     snapshot: () => snap(),
     recheck_lima: () => {
@@ -430,6 +443,20 @@ export function fakeBackend(): Backend {
       return openAtLogin;
     },
     take_pending_select: () => null,
+    zoom: ({ direction }) => {
+      const i = ZOOM_STEPS.indexOf(zoom);
+      if (direction === "in") zoom = ZOOM_STEPS[Math.min(i + 1, ZOOM_STEPS.length - 1)];
+      else if (direction === "out") zoom = ZOOM_STEPS[Math.max(i - 1, 0)];
+      else zoom = 1.25;
+      sessionStorage.setItem("fake.zoom", String(zoom));
+      emit("zoom", zoom);
+      return zoom;
+    },
+    set_sidebar_width: ({ width }) => {
+      sidebarWidth = Math.min(400, Math.max(180, Math.round(width as number)));
+      sessionStorage.setItem("fake.sidebarWidth", String(sidebarWidth));
+      return sidebarWidth;
+    },
   };
 
   // Test controls.

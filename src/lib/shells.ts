@@ -221,4 +221,26 @@ export async function wireShells() {
     return open(url, ...rest);
   };
   (window as unknown as Record<string, unknown>).__terminalText = terminalText;
+  watchPixelRatio();
+}
+
+/**
+ * Zooming (or moving to another display) changes the device pixel ratio.
+ * ghostty-web reads it once, when the terminal is made, so tell each terminal
+ * the new one: its next frame redraws its canvas sharp at the new ratio.
+ */
+function watchPixelRatio() {
+  const query = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+  query.addEventListener(
+    "change",
+    () => {
+      for (const { term, fit } of terms.values()) {
+        const renderer = (term as unknown as { renderer?: { devicePixelRatio: number } }).renderer;
+        if (renderer) renderer.devicePixelRatio = window.devicePixelRatio;
+        fit.fit();
+      }
+      watchPixelRatio();
+    },
+    { once: true },
+  );
 }
