@@ -22,7 +22,6 @@ test("screens", async ({ page }) => {
   await page.getByRole("button", { name: "Start", exact: true }).click();
   await page.getByText("The VM did not start").waitFor();
   await shot("failed");
-  await page.getByRole("button", { name: "Back to details" }).click();
   await page.getByRole("button", { name: /^default/ }).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("CPUs").fill("6");

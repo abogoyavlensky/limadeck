@@ -21,8 +21,13 @@ function Pane() {
   const inst = snap.instances.find((i) => i.name === selected);
   const busy = snap.busy[selected];
   const run = runs[selected];
-  if (busy || (run && run.ok === false && !run.dismissed)) return <RunView key={selected} name={selected} inst={inst} run={run} busy={busy} />;
-  if (!inst) return <Empty />;
+  // A create has no instance page until it is done (its start step included);
+  // every other action shows its output in the page's OutputPanel.
+  if (busy === "create") return <RunView key={selected} name={selected} run={run} busy={busy} />;
+  if (!inst) {
+    if (run && run.ok === false && !run.dismissed) return <RunView key={selected} name={selected} run={run} />;
+    return <Empty />;
+  }
   if (editing?.name === selected) return <EditView key={selected} inst={inst} mode={editing.mode} />;
   if (shellShown[selected] && sessions[selected]) return <TerminalView key={selected} inst={inst} />;
   if (inst.status === "Broken") return <BrokenView key={selected} inst={inst} />;

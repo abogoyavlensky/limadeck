@@ -6,7 +6,7 @@
 //   ?instances=none               no instances
 // Tests drive it further through `window.__fake`.
 import type { Backend } from "./api";
-import type { Action, CreateRequest, Fields, FieldError, Instance, LogLine, Snapshot, Status, TerminalId } from "./types";
+import type { Action, CreateRequest, Fields, FieldError, Instance, LogLine, Origin, Snapshot, Status, TerminalId } from "./types";
 
 const GIB = 1024 ** 3;
 const home = "/Users/me";
@@ -156,6 +156,8 @@ export function fakeBackend(): Backend {
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   // While held, jobs stop before their last step, so tests can look at a run in progress.
   let held = false;
+  // Where the next job comes from; menuAction() sets it to "menu" for one call.
+  let origin: Origin = "window";
   let release: (() => void) | null = null;
   const holdPoint = () => (held ? new Promise<void>((r) => (release = r)) : Promise.resolve());
 
@@ -167,9 +169,10 @@ export function fakeBackend(): Backend {
     outcome: () => string | null,
     log: LogLine[] = [],
   ) {
+    const from = origin;
     if (busy[name]) throw `${name} is busy. Wait for it to finish.`;
     busy[name] = action;
-    emit("action-started", { name, action, command, origin: "window" });
+    emit("action-started", { name, action, command, origin: from });
     publish();
     void (async () => {
       let t = 0;
@@ -187,7 +190,7 @@ export function fakeBackend(): Backend {
       const cause = [...log].reverse().find(([level]) => level === "fatal" || level === "error")?.[1];
       const shown = error && cause && /^exiting|ha\.stderr\.log/.test(error) ? cause : error;
       delete busy[name];
-      emit("action-finished", { name, action, ok: !error, error: shown, log: error ? log : [], origin: "window" });
+      emit("action-finished", { name, action, ok: !error, error: shown, log: error ? log : [], origin: from });
       publish();
     })();
   }
@@ -455,6 +458,15 @@ export function fakeBackend(): Backend {
       held = false;
       release?.();
       release = null;
+    },
+    /** An action from the menu bar (Origin::Menu in the backend). */
+    menuAction(name: string, action: "start" | "stop" | "restart") {
+      origin = "menu";
+      try {
+        return commands[action]({ name });
+      } finally {
+        origin = "window";
+      }
     },
     /** Open shell from the menu bar (the backend's open_shell). */
     menuShell(name: string) {

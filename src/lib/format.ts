@@ -42,6 +42,47 @@ export function actionNoun(action: Action): string {
   }
 }
 
+/** "Started", "Stopped", ... for "Started in 7 s". */
+export function doneLabel(action: Action): string {
+  switch (action) {
+    case "create":
+      return "Created";
+    case "start":
+      return "Started";
+    case "stop":
+    case "forceStop":
+      return "Stopped";
+    case "restart":
+    case "saveAndRestart":
+      return "Restarted";
+    case "edit":
+    case "saveYaml":
+      return "Saved";
+    case "delete":
+      return "Deleted";
+  }
+}
+
+/** The heading of a failed action's error box. */
+export function failedTitle(action: Action): string {
+  switch (action) {
+    case "create":
+      return "The VM was not created";
+    case "start":
+      return "The VM did not start";
+    case "restart":
+    case "saveAndRestart":
+      return "The restart did not finish";
+    case "stop":
+    case "forceStop":
+      return "The VM did not stop";
+    case "delete":
+      return "The VM was not deleted";
+    default:
+      return "The changes were not saved";
+  }
+}
+
 export function statusText(status: Status | undefined, busy: Action | undefined): string {
   if (busy) return busyLabel(busy);
   return status ?? "";
@@ -59,6 +100,15 @@ export function seconds(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   if (s < 60) return `${s} s`;
   return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+}
+
+/** How long ago something happened, for "Started in 7 s · 3 min ago". */
+export function ago(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 10) return "just now";
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  return `${Math.floor(s / 3600)} h ago`;
 }
 
 export function byName(list: Instance[], name: string | null): Instance | undefined {

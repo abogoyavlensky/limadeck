@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { api, errorText } from "@/lib/api";
-import { tildify } from "@/lib/format";
+import { actionNoun, tildify } from "@/lib/format";
 import { act, stopEditing, useApp } from "@/lib/store";
 import type { Fields, FormCheck, Instance } from "@/lib/types";
 import { Header } from "./Header";
@@ -58,14 +58,20 @@ export function EditView({ inst, mode }: { inst: Instance; mode: "form" | "yaml"
 
 function Footer({ inst, canSave, onSave, saveLabel }: { inst: Instance; canSave: boolean; onSave: () => void; saveLabel?: string }) {
   const running = inst.status === "Running";
+  // An action from the menu bar can start while the editor is open; the draft stays, Save waits.
+  const busy = useApp((s) => s.snap.busy[inst.name]);
   return (
     <footer className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-[10px] border-t border-line bg-surface px-5 py-3">
       <span className="text-ink-3">
-        {running ? `${inst.name} is running. Saving stops it, applies the changes and starts it again.` : "Changes take effect at the next start."}
+        {busy
+          ? `Saving is paused until the ${actionNoun(busy)} finishes.`
+          : running
+            ? `${inst.name} is running. Saving stops it, applies the changes and starts it again.`
+            : "Changes take effect at the next start."}
       </span>
       <div className="flex gap-2">
         <Button onClick={stopEditing}>Cancel</Button>
-        <Button variant="primary" disabled={!canSave} onClick={onSave}>
+        <Button variant="primary" disabled={!canSave || Boolean(busy)} onClick={onSave}>
           {saveLabel ?? (running ? "Save and restart" : "Save")}
         </Button>
       </div>

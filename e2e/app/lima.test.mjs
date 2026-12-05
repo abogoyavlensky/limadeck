@@ -23,6 +23,22 @@ async function shoot(name) {
 const output = By.xpath("//*[@role='log' and @aria-label='Output']");
 const general = text("General", "h2");
 
+/**
+ * Waits for a save to land: its change in lima.yaml, then the instance no
+ * longer "Saving…". The details stay on screen during a save (its output goes
+ * to the panel below them), so they can't signal that it is done.
+ */
+async function saved(name, re, timeout = 30_000) {
+  await driver.wait(() => {
+    try {
+      return re.test(readYaml(name));
+    } catch {
+      return false;
+    }
+  }, timeout, `lima.yaml of ${name} to match ${re}`);
+  await waitText(driver, row(name), /^(?![\s\S]*Saving…)/, timeout);
+}
+
 before(async () => {
   cleanup(UI, CLI, TWO);
   driver = await launch();
@@ -93,9 +109,8 @@ test("phase 2: the edit form applies changes to a stopped VM", async () => {
   await waitFor(driver, text("Lima can grow a disk but not shrink it"));
   await fill(driver, label("Disk (GiB)"), 3);
   await click(driver, button("Save"));
-  await waitFor(driver, general, 30_000);
+  await saved(UI, /^cpus: 2$/m);
   await waitText(driver, By.xpath("//main"), /CPUs\s*2/, 10_000);
-  assert.match(readYaml(UI), /^cpus: 2$/m);
 });
 
 test("phase 2: the YAML editor refuses invalid YAML and saves valid YAML", async () => {
@@ -116,8 +131,7 @@ test("phase 2: the YAML editor refuses invalid YAML and saves valid YAML", async
   await driver.actions().sendKeys(Key.BACK_SPACE, '{E2E_FLAG: "1"}').perform();
   await waitFor(driver, text("limactl validate: OK"), 15_000);
   await click(driver, button("Save"));
-  await waitFor(driver, general, 30_000);
-  assert.match(readYaml(UI), /^env: \{E2E_FLAG: "1"\}\s*$/m);
+  await saved(UI, /^env: \{E2E_FLAG: "1"\}\s*$/m);
 });
 
 test("phase 1: a running VM saved from the form restarts with the change", async () => {
@@ -144,8 +158,7 @@ test("phase 1: restart from the header, while a second VM is edited meanwhile", 
   await click(driver, button("Edit"));
   await fill(driver, label("CPUs"), 2);
   await click(driver, button("Save"));
-  await waitFor(driver, general, 30_000);
-  assert.match(readYaml(TWO), /^cpus: 2$/m);
+  await saved(TWO, /^cpus: 2$/m);
   assert.match(await textOf(driver, await driver.findElement(row(UI))), /Restarting…/, "e2e-ui is still restarting");
   limactl("delete", "--force", TWO);
   await waitGone(driver, row(TWO), 5_000);
@@ -212,13 +225,12 @@ test("phase 1: a start that fails explains why and keeps the output", async () =
   await click(driver, button("Start"));
   await waitFor(driver, text("The VM did not start"), BOOT);
   await waitFor(driver, button("Try again"));
-  await waitFor(driver, button("Back to details"));
   const err = await textOf(driver, await driver.findElement(By.xpath("//section[@aria-label='Error']")));
   console.log(`  failure shown: ${err.replace(/\s+/g, " ").slice(0, 200)}`);
   assert.match(err, /cpu `no-such-cpu` is not supported/, "the host agent's reason, not limactl's generic exit");
   await waitFor(driver, text("ha.stderr.log"));
   writeYaml(UI, good);
-  await click(driver, button("Back to details"));
+  // The failure is shown under the details, which never went away.
   await waitFor(driver, general, 10_000);
 });
 

@@ -48,7 +48,11 @@ packaging and signing scripts, and Tauri's updater replaces Quel's Wails updater
   being edited, its other actions are disabled, and the header says why. Other instances stay
   fully usable.
 - **Long actions show their output.** Start, stop, restart and create stream `limactl` output.
-  There is never a spinner with nothing under it.
+  There is never a spinner with nothing under it. The output goes to a panel at the bottom of
+  the instance's page, and the page never switches away when an action ends: the last
+  action's output stays in the panel until the next one. Actions from the menu bar update the
+  page quietly, with their output a click away. Only a create, which has no page yet, takes
+  the whole pane.
 - **Failures are explained, not swallowed.** A failed action keeps its output on screen,
   includes the tail of `ha.stderr.log` when relevant, and leaves the user a next step (retry,
   edit, delete).
@@ -105,6 +109,10 @@ fixture-driven tests and Playwright against Vite with Tauri's IPC mocked. Anythi
       and the actions that still make sense (start, edit, delete).
 - [x] A failed start stays on its output with the error highlighted, not a silent return to
       Stopped.
+- [x] The output panel: actions stream into a collapsible, resizable panel under the instance's
+      details instead of replacing them, and the last run stays there afterwards
+      (`docs/plans/2026-12-04-2237-output-panel.md`). `C-Starting` now applies only to
+      creating a VM.
 - [x] Open shell runs `limactl shell <name>` in LimaDeck's built-in terminal (ghostty-web
       over a PTY; added by `docs/shapes/2026-12-02-1625-embedded-terminal.md`) or in the user's
       terminal: Terminal, iTerm or Ghostty. Only installed terminals are offered, LimaDeck is
