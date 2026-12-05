@@ -48,7 +48,11 @@ function demo(): Instance[] {
         { guest: "guest :5432", host: "127.0.0.1:5432" },
       ],
     }),
-    inst("docker", "Running", { protected: true }),
+    // Lima's docker template forwards the rootless Docker socket.
+    inst("docker", "Running", {
+      protected: true,
+      portForwards: [{ guest: "guest /run/user/501/docker.sock", host: `${home}/.lima/docker/sock/docker.sock` }],
+    }),
     inst("fedora", "Broken", {
       vmType: "",
       arch: "",

@@ -19,9 +19,9 @@ later work must keep honouring go under [Product rules](#product-rules).
 | Platform | macOS on Apple silicon only. Linux and Windows come after v1. |
 | Shell | Tauri v2 with a Rust backend that calls `limactl` as a subprocess and reads its JSON. |
 | Frontend | Vite, React, TypeScript, Tailwind v4, Radix primitives (dialogs) with small hand-written components in design C's style, lucide icons, zustand, CodeMirror 6 for YAML, oxlint, vitest, Playwright. Quel's setup minus shadcn and TanStack Query, which this app's few screens didn't need. |
-| Design | Direction **C · Neutral desktop** (`docs/design/C-*.dc.html`), with the tweaks below. Direction A is dropped. The sidebar has no logo or app name: it starts with the Instances label and its + button. |
+| Design | Direction **C · Neutral desktop** (`docs/design/C-*.dc.html`), with the tweaks below. Direction A is dropped. The sidebar has no logo or app name: below the traffic lights it starts with the Instances label and its + button. |
 | Typography | System UI font (`-apple-system`, SF). JetBrains Mono for paths, addresses and logs, bundled with `@fontsource`. No fonts or scripts are fetched at runtime. |
-| Window chrome | Overlay title bar: macOS draws the traffic lights inset into the sidebar, in the same row as Instances and +. The top of the sidebar and the header strip are drag regions. The window opens at 1280×820 (980×620 at least). |
+| Window chrome | Overlay title bar: macOS draws the traffic lights inset into an empty band at the top of the sidebar; Instances and + are the row below it. The band, the Instances row and the header strip are drag regions. The window opens at 1280×820 (980×620 at least). |
 | Size | The whole webview zooms (75–175%) and starts at **125%**, so design C's 13px UI reads larger without a rem rewrite. View → Zoom In/Out/Reset Zoom (⌘=, ⌘−, ⌘0; Ctrl on Linux). The level and the sidebar's width (drag its border; 180–400 CSS px) are saved in `settings.json`. |
 | Theme | Light only in v1. All colours go through CSS tokens, so dark mode is a later token set rather than a rewrite. |
 | Menu bar | A **native tray menu** (`NSMenu` through Tauri's tray and menu APIs), not a webview popover. It has no focus, positioning or multi-display quirks. This replaces the `MenuBar` and `C-MenuBar` artboards. |

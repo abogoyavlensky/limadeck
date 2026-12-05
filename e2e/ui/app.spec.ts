@@ -21,6 +21,19 @@ test("lists instances and shows the selected one", async ({ page }) => {
   await expect(page.getByText("limactl 2.3.0")).toBeVisible();
 });
 
+test("port forwards always say that guest ports are forwarded, with or without rules", async ({ page }) => {
+  const card = () => page.getByRole("heading", { name: "Port forwards" }).locator("xpath=../..");
+  // Rules from the config, then the sentence that they are not the whole story.
+  await expect(card()).toContainText("→ 127.0.0.1:8080");
+  await expect(card()).toContainText("The rules above come from the instance's config. Other ports opened in the guest are forwarded to localhost automatically.");
+  await row(page, "docker").click();
+  await expect(card()).toContainText("guest /run/user/501/docker.sock");
+  await expect(card()).toContainText("Other ports opened in the guest are forwarded to localhost automatically.");
+  await row(page, "ubuntu-lts").click();
+  await expect(card()).toContainText("Ports opened in the guest are forwarded to localhost automatically.");
+  await expect(card()).not.toContainText("rules above");
+});
+
 test("start streams output into the panel and the page stays", async ({ page }) => {
   await row(page, "ubuntu-lts").click();
   await fake(page, "__fake.hold()");
@@ -381,6 +394,20 @@ test("the sidebar starts with Instances and +, with no app name or logo", async 
   await expect(sidebar.getByText("Instances", { exact: true })).toBeVisible();
   await sidebar.getByRole("button", { name: "New VM" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("on macOS Instances and + sit below the traffic lights' band; on Linux at the top", async ({ page }) => {
+  const top = async () => {
+    const aside = (await page.locator("aside").boundingBox())!;
+    const plus = (await page.locator("aside").getByRole("button", { name: "New VM" }).boundingBox())!;
+    return plus.y - aside.y;
+  };
+  // The band is 38 physical points: 38 CSS px divided by the zoom.
+  const zoom = Number(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--zoom")));
+  expect(await top()).toBeGreaterThanOrEqual(38 / zoom);
+  await page.goto("/?step=60&platform=linux");
+  await expect(row(page, "default")).toBeVisible();
+  expect(await top()).toBeLessThan(38 / zoom);
 });
 
 test("dragging the sidebar's border resizes it within limits, keeps the width, and a double-click resets it", async ({ page }) => {

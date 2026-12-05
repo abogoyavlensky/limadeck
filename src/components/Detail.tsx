@@ -130,13 +130,17 @@ export function Detail({ inst }: { inst: Instance }) {
             </Section>
             <Section title="Port forwards">
               <Card>
-                {inst.portForwards.length === 0 && (
-                  // A sentence, not a label and value: it wraps in a narrow column.
-                  <p className="m-0 flex min-h-[38px] items-center px-[14px] py-2 text-ink-4">Guest ports are forwarded to localhost automatically</p>
-                )}
                 {inst.portForwards.map((p) => (
                   <Row key={p.guest + p.host} label={<span className="font-mono text-[12.5px]">{p.guest}</span>} value={`→ ${p.host}`} />
                 ))}
+                {/* A sentence, not a label and value: it wraps in a narrow column.
+                    The rows are only the config's rules; Lima forwards the
+                    ports the guest opens at runtime, and those are not listed. */}
+                <p className="m-0 flex min-h-[38px] items-center px-[14px] py-2 text-ink-4">
+                  {inst.portForwards.length === 0
+                    ? "Ports opened in the guest are forwarded to localhost automatically."
+                    : "The rules above come from the instance's config. Other ports opened in the guest are forwarded to localhost automatically."}
+                </p>
               </Card>
             </Section>
           </div>
