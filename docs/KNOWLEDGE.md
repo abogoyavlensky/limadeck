@@ -79,6 +79,12 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   effects otherwise let an older cleanup remove the terminal from the view
   while its buffer still looks fine to tests.
 
+## macOS signing
+
+- `security import` guesses the format from the file extension. A `.p12`
+  written to a `mktemp` file fails with "Unknown format in import" before the
+  password is checked; pass `-f pkcs12`.
+
 ## Tests
 
 - tauri-driver needs `WebKitWebDriver` (`webkit2gtk-driver`) and a display;

@@ -28,7 +28,7 @@ printf '%s' "$APPLE_CERTIFICATE_P12_BASE64" | base64 --decode >"$p12"
 security create-keychain -p "$password" "$keychain"
 security set-keychain-settings -lut 21600 "$keychain"
 security unlock-keychain -p "$password" "$keychain"
-security import "$p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security ||
+security import "$p12" -k "$keychain" -f pkcs12 -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security ||
     die "could not import the certificate (check APPLE_CERTIFICATE_P12_BASE64 and its password)"
 security set-key-partition-list -S apple-tool:,apple: -k "$password" "$keychain" >/dev/null
 # Put it first in the search list, keeping the login keychain.
