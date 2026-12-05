@@ -25,9 +25,19 @@ export DISPLAY=:99
 trap 'kill $xvfb 2>/dev/null || true; pkill -f tauri-driver 2>/dev/null || true' EXIT
 sleep 1
 
+# WebKitWebDriver clicks at CSS px without the webview's zoom, so under the
+# app's default 125% every click lands short. Each suite starts at 100%; the
+# zoom test checks 125% and 150% with the keyboard and comes back to 100%.
+seed_settings() {
+  local dir="${XDG_CONFIG_HOME:-$HOME/.config}/io.github.abogoyavlensky.limadeck"
+  mkdir -p "$dir"
+  echo '{ "zoom": 1.0 }' >"$dir/settings.json"
+}
+
 # One run per environment: real Lima, then no Lima at all.
 run_suite() {
   local file=$1; shift
+  seed_settings
   env "$@" tauri-driver --port 4444 >/tmp/tauri-driver.log 2>&1 &
   local driver=$!
   sleep 1
