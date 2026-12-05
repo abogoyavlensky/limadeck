@@ -1,7 +1,9 @@
 //! The macOS app menu: About, Settings, Check for Updates, the standard
 //! Edit items (without them Cmd+C/V do nothing in the webview's fields),
-//! and Window. Other platforms get no menu bar in the window.
+//! View (zoom) and Window. Other platforms get no menu bar in the window;
+//! there the page handles the zoom shortcuts itself.
 
+use limadeck_core::view::Zoom;
 use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Wry};
 
@@ -58,17 +60,42 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::select_all(app, None)?,
         ],
     )?;
+    // Cmd++ (Shift+=) also zooms in; the page catches it, since one item
+    // carries one accelerator.
+    let view = Submenu::with_items(
+        app,
+        "View",
+        true,
+        &[
+            &MenuItem::with_id(app, "zoom-in", "Zoom In", true, Some("CmdOrCtrl+Equal"))?,
+            &MenuItem::with_id(app, "zoom-out", "Zoom Out", true, Some("CmdOrCtrl+Minus"))?,
+            &MenuItem::with_id(app, "zoom-reset", "Reset Zoom", true, Some("CmdOrCtrl+0"))?,
+        ],
+    )?;
     let window = Submenu::with_items(
         app,
         "Window",
         true,
         &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, None)?],
     )?;
-    Menu::with_items(app, &[&app_menu, &file, &edit, &window])
+    Menu::with_items(app, &[&app_menu, &file, &edit, &view, &window])
 }
 
-/// Menu clicks the page handles: they arrive as `menu` events.
+/// Menu clicks. Zoom is applied here; the page handles the rest, which
+/// arrive as `menu` events.
 pub fn handle(app: &AppHandle, id: &str) {
+    let zoom = match id {
+        "zoom-in" => Some(Zoom::In),
+        "zoom-out" => Some(Zoom::Out),
+        "zoom-reset" => Some(Zoom::Reset),
+        _ => None,
+    };
+    if let Some(z) = zoom {
+        if let Err(e) = crate::view::zoom(app, z) {
+            eprintln!("limadeck: the zoom level wasn't saved: {e}");
+        }
+        return;
+    }
     if matches!(id, "settings" | "new-vm" | "check-updates") {
         crate::show_main(app, None);
         let _ = app.emit("menu", id);
