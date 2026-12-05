@@ -4,6 +4,9 @@ import { test } from "@playwright/test";
 
 const dir = process.env.SHOTS;
 test.skip(!dir, "set SHOTS to a directory to take screenshots");
+// The default window (1280×820) at the default 125% zoom, drawn the way the
+// webview's zoom draws it: fewer CSS px, more device pixels per CSS px.
+test.use({ viewport: { width: 1024, height: 656 }, deviceScaleFactor: 1.25 });
 
 test("screens", async ({ page }) => {
   const shot = (name: string) => page.screenshot({ path: `${dir}/${name}.png` });

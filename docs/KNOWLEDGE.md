@@ -38,6 +38,26 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
 - Tauri v2 on Linux needs WebKitGTK **4.1** (`libwebkit2gtk-4.1-dev`), not
   the 6.0 that Wails v3 uses.
 - `TrayIconBuilder::icon_as_template` is deprecated; use `icon_templated`.
+- A bare `data-tauri-drag-region` drags only when the click lands on that
+  element itself; buttons and other controls inside it still click. Use
+  `"deep"` to make the whole subtree drag.
+- `WebviewWindow::set_zoom` is the whole-page zoom (WKWebView `pageZoom`,
+  WebKitGTK zoom level). It changes `devicePixelRatio` and `innerWidth`; native
+  chrome (traffic lights, menus) doesn't scale, so CSS beside it divides by
+  `--zoom`.
+
+## react-resizable-panels (4.24)
+
+- Sizes take units: numbers and `"232px"` are pixels, bare strings are
+  percentages. `groupResizeBehavior="preserve-pixel-size"` keeps a sidebar's
+  width when the window resizes.
+- Save sizes from `onLayoutChanged` only when `meta.isUserInteraction`: the
+  library also reports squeezes from a narrow window, which must not be saved.
+- Double-click resets a panel to its `defaultSize`. When `defaultSize` is the
+  saved size, set `disableDoubleClick` and reset by hand with `resize()`.
+- It `preventDefault`s `pointerdown` in its hit area, which suppresses the
+  `mousedown` Tauri's drag region listens for, so a handle beside a drag
+  region doesn't move the window.
 
 ## ghostty-web (0.4.0)
 
@@ -45,6 +65,10 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   CSP needs `connect-src data:` as well as `script-src 'wasm-unsafe-eval'`.
 - Cmd+click on a link calls `window.open`, which a Tauri webview ignores.
   `src/lib/shells.ts` routes http(s) URLs to the `open_url` command.
+- Its renderer reads `devicePixelRatio` once, when the terminal is made. After
+  a zoom it draws blurry unless `term.renderer.devicePixelRatio` is updated;
+  its next frame then resizes the canvas. `src/lib/shells.ts` watches the
+  ratio with `matchMedia`.
 - It draws on a canvas: read text with
   `term.buffer.active.getLine(y).translateToString(true)`, not from the DOM.
 - `\x1b[?1049l` (leave the alternate screen) also restores the saved cursor.
@@ -60,6 +84,10 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
 - tauri-driver needs `WebKitWebDriver` (`webkit2gtk-driver`) and a display;
   the dev container runs Xvfb. Keep `LIMA_HOME` short: Lima's unix socket
   paths are length-limited.
+- WebKitWebDriver ignores the webview's zoom: element clicks and pointer
+  actions land at unzoomed CSS px, so at 125% they miss (pointer coordinates
+  times the zoom would hit). `e2e/app/run.sh` starts each suite at 100%, and the
+  zoom test returns there.
 - WebKitWebDriver's `getText()` leaves out spans with `overflow: hidden`
   (`truncate`), such as the detail rows' values. The e2e helpers read
   `innerText` through `executeScript` (`textOf` in `e2e/app/driver.mjs`).

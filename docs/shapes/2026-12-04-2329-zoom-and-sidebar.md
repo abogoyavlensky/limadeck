@@ -1,6 +1,6 @@
 # Shape: Zoom, a bigger default and a resizable sidebar
 
-**Status: in progress on `shape/zoom-and-sidebar` · 6/6** · base `32e307c` · 2026-12-05
+**Status: done on `shape/zoom-and-sidebar`, not pushed** · base `32e307c` · 2026-12-05
 
 Origin: a discussion on 2026-12-04 that started from four requests: drop the logo and name from
 the sidebar's top corner, make text and elements bigger by default, add zoom with keyboard
@@ -132,5 +132,54 @@ without telling the user anything that the menu bar doesn't already tell them.
 
 ## Result
 
-_Filled in by `impl`: what shipped, deviations from this shape, owner checks still to do,
-follow-ups (with backlog paths), and one line on what this shape could have said better._
+**Shipped.** LimaDeck opens bigger (1280×820, at least 980×620) and draws everything at 125% by
+default through the webview's own zoom. The level steps from 75% to 175% with View → Zoom In,
+Zoom Out and Reset Zoom on macOS (⌘=, ⌘−, ⌘0, plus ⌘+), or Ctrl on Linux. It is saved in
+`settings.json`, applied at launch, and the built-in terminal redraws sharp at the new pixel
+ratio. The sidebar starts with Instances and its + button, beside the traffic lights on macOS,
+with no logo or name. Its right border drags between 180 and 400 CSS px (react-resizable-panels
+4.24.1, pinned), keeps the width across launches, and resets on double-click.
+
+Built as `core::view` (steps, limits), `src-tauri/src/view.rs` (apply, save, `zoom` event),
+the `zoom` and `set_sidebar_width` commands with their fake mirrors, `src/lib/zoom.ts` (the
+shortcut rules), and a `Split` layout in `App.tsx`.
+
+**Deviations**
+- "Reset Zoom", not "Actual Size" (item 5's note). The + button only shrinks when the traffic
+  lights' band is shorter than it (above about 146%).
+- A save that fails from the menu is only logged; from a shortcut or a drag it shows in the
+  notice strip. The level or width stays for this run either way.
+- The 175% check found two layouts that didn't fit and fixed them: the Create dialog's
+  template column and Name field now shrink, and the "Guest ports are forwarded…" note wraps
+  instead of running past its card.
+- The whole-branch review found the + button pushed out of a 180px sidebar at 75% on macOS;
+  the Instances label now truncates first.
+- The real-app suite runs at 100%: WebKitWebDriver's clicks ignore the webview's zoom and miss
+  at 125% (probed: scaling the pointer by 1.25 hits). `e2e/app/run.sh` seeds `zoom: 1.0`, and
+  the zoom test checks 125% and 150% with the keyboard, then returns to 100%.
+
+**Verified**
+- Check: `npm run lint`, `npx tsc -b`, `npm test`, `npm run build`, `cargo fmt --check`,
+  clippy and `cargo test --workspace` (dev container), `scripts/test-release.sh`.
+- `npm run e2e:ui`: 26 pass, including Linux shortcuts (steps, ends, reset, kept across a
+  reload, and while the terminal has focus), the new sidebar header, drag limits, reload,
+  double-click reset, and a narrow window squeezing the width without saving it.
+- `e2e/dev.sh e2e/app/run.sh`: 13/13 against real Lima, including the new real-webview zoom
+  test (Ctrl+= gives a narrower page at 150%, Ctrl+0 returns to 125%), and 1/1 without Lima.
+- Looked at the screenshots at the default window and 125% (`docs/screenshots/`), and at the
+  smallest window at 175%: details, output panel, Edit and Create all fit.
+
+**Owner checks (Mac)**
+- The View menu and ⌘=/⌘−/⌘0/⌘+, including while the terminal and the YAML editor have focus
+  (the page stops these keys reaching them so the menu gets them).
+- The Instances row lined up with the traffic lights at 75%, 125% and 175%.
+- The window opening at 125% with no flash at 100%, and the terminal sharp after zooming.
+- The sidebar drag feel, and that it never moves the window.
+- An existing install opening at 125%.
+
+**Lessons** added to `docs/KNOWLEDGE.md`: Tauri's drag region and `set_zoom`,
+react-resizable-panels (units, saving only user changes, double-click, pointerdown), ghostty-web's
+fixed pixel ratio, and WebKitWebDriver ignoring zoom.
+
+**What the shape could have said better:** that the real-app e2e clicks through WebDriver, so
+changing the default zoom changes the harness, not just the app.
