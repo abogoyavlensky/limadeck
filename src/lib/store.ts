@@ -176,6 +176,14 @@ function onZoomKey(e: KeyboardEvent) {
   api.zoom(z.direction).catch((err) => set({ notice: `The zoom level wasn't saved: ${errorText(err)}` }));
 }
 
+/** Saves a dragged or reset sidebar width; the width on screen stays either way. */
+export function saveSidebarWidth(px: number) {
+  api
+    .setSidebarWidth(px)
+    .then((sidebarWidth) => set((s) => (s.info ? { info: { ...s.info, sidebarWidth } } : {})))
+    .catch((err) => set({ notice: `The sidebar width wasn't saved: ${errorText(err)}` }));
+}
+
 export async function init() {
   if (started) return;
   started = true;

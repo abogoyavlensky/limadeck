@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Group, Panel, Separator, usePanelRef, type LayoutChangedMeta } from "react-resizable-panels";
 import { Plus, X } from "lucide-react";
 import { BrokenView } from "./components/BrokenView";
 import { CreateDialog } from "./components/CreateDialog";
@@ -13,7 +14,7 @@ import { TerminalView } from "./components/TerminalView";
 import { Sidebar } from "./components/Sidebar";
 import { Button, Spinner } from "./components/ui";
 import { UpdateDialog } from "./components/UpdateDialog";
-import { init, openDialog, useApp } from "./lib/store";
+import { init, openDialog, saveSidebarWidth, useApp } from "./lib/store";
 
 function Pane() {
   const { snap, selected, runs, editing, sessions, shellShown } = useApp();
@@ -71,6 +72,56 @@ function Notice() {
   );
 }
 
+const SIDEBAR_DEFAULT = 232;
+
+/**
+ * The sidebar and the main pane, split by a border you can drag. The width is
+ * in CSS px and saved only when the user drags it or double-clicks to reset;
+ * a small window may squeeze it for a while, and it comes back with room.
+ */
+function Split() {
+  const width = useApp((s) => s.info?.sidebarWidth ?? SIDEBAR_DEFAULT);
+  const sidebar = usePanelRef();
+  const saveDragged = (_: unknown, meta: LayoutChangedMeta) => {
+    const size = sidebar.current?.getSize().inPixels;
+    if (meta.isUserInteraction && size) saveSidebarWidth(size);
+  };
+  const reset = () => {
+    sidebar.current?.resize(`${SIDEBAR_DEFAULT}px`);
+    saveSidebarWidth(SIDEBAR_DEFAULT);
+  };
+  return (
+    <Group orientation="horizontal" className="h-full" onLayoutChanged={saveDragged} resizeTargetMinimumSize={{ coarse: 20, fine: 8 }}>
+      <Panel
+        id="sidebar"
+        panelRef={sidebar}
+        defaultSize={`${width}px`}
+        minSize="180px"
+        maxSize="400px"
+        groupResizeBehavior="preserve-pixel-size"
+        className="flex"
+      >
+        <Sidebar />
+      </Panel>
+      <Separator
+        aria-label="Resize the sidebar"
+        disableDoubleClick
+        onDoubleClick={reset}
+        className="group relative w-px bg-line outline-none"
+      >
+        {/* The same hover line as the output panel's top edge. */}
+        <div className="absolute inset-y-0 -left-px w-[3px] group-data-[separator=active]:bg-busy-soft group-data-[separator=focus]:bg-busy-soft group-data-[separator=hover]:bg-busy-soft" />
+      </Separator>
+      <Panel id="main" minSize="360px" className="flex">
+        <main className="flex min-w-0 flex-auto flex-col">
+          <Notice />
+          <Pane />
+        </main>
+      </Panel>
+    </Group>
+  );
+}
+
 export default function App() {
   const ready = useApp((s) => s.ready);
   const lima = useApp((s) => s.snap.lima.state);
@@ -92,12 +143,8 @@ export default function App() {
     );
   if (lima !== "ok") return <LimaGuide />;
   return (
-    <div className="flex h-full">
-      <Sidebar />
-      <main className="flex min-w-0 flex-auto flex-col">
-        <Notice />
-        <Pane />
-      </main>
+    <div className="h-full">
+      <Split />
       <CreateDialog />
       <DeleteDialog />
       <SettingsDialog />

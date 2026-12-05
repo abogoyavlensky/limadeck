@@ -382,3 +382,52 @@ test("the sidebar starts with Instances and +, with no app name or logo", async 
   await sidebar.getByRole("button", { name: "New VM" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("dragging the sidebar's border resizes it within limits, keeps the width, and a double-click resets it", async ({ page }) => {
+  const sidebar = page.locator("aside");
+  const handle = page.getByRole("separator", { name: "Resize the sidebar" });
+  const width = async () => Math.round((await sidebar.boundingBox())!.width);
+  const dragBy = async (dx: number) => {
+    const box = (await handle.boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + dx / 2, y, { steps: 4 });
+    await page.mouse.move(box.x + box.width / 2 + dx, y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await expect.poll(width).toBe(232);
+  await dragBy(80);
+  await expect.poll(width).toBe(312);
+  await dragBy(400);
+  await expect.poll(width).toBe(400);
+  await dragBy(-600);
+  await expect.poll(width).toBe(180);
+  await dragBy(70);
+  await expect.poll(width).toBe(250);
+  await page.reload();
+  await expect.poll(width).toBe(250);
+  await handle.dblclick();
+  await expect.poll(width).toBe(232);
+  await page.reload();
+  await expect.poll(width).toBe(232);
+});
+
+test("a narrow window squeezes the sidebar without forgetting its width", async ({ page }) => {
+  const sidebar = page.locator("aside");
+  const width = async () => Math.round((await sidebar.boundingBox())!.width);
+  const handle = page.getByRole("separator", { name: "Resize the sidebar" });
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x, box.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 168, box.y + 200, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(width).toBe(400);
+  // 600 px of page leaves the main pane its 360 px; the sidebar gives way.
+  await page.setViewportSize({ width: 600, height: 760 });
+  await expect.poll(width).toBeLessThanOrEqual(241);
+  await page.setViewportSize({ width: 1180, height: 760 });
+  await expect.poll(width).toBe(400);
+  await page.reload();
+  await expect.poll(width).toBe(400);
+});

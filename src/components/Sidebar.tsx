@@ -17,7 +17,7 @@ export function Sidebar() {
   ].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <aside className="flex w-[232px] flex-none flex-col gap-1 border-r border-line bg-sidebar px-[10px] pt-[14px] pb-[10px]">
+    <aside className="flex min-w-0 flex-auto flex-col gap-1 bg-sidebar px-[10px] pt-[14px] pb-[10px]">
       {/* On macOS the traffic lights sit at the left of this row (overlay
           title bar). They are native and don't zoom, so the row keeps their
           height and clears them in physical points: CSS px divided by --zoom. */}

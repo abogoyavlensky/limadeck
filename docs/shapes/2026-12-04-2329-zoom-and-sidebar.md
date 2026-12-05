@@ -1,6 +1,6 @@
 # Shape: Zoom, a bigger default and a resizable sidebar
 
-**Status: in progress on `shape/zoom-and-sidebar` · 5/6** · base `32e307c` · 2026-12-05
+**Status: in progress on `shape/zoom-and-sidebar` · 6/6** · base `32e307c` · 2026-12-05
 
 Origin: a discussion on 2026-12-04 that started from four requests: drop the logo and name from
 the sidebar's top corner, make text and elements bigger by default, add zoom with keyboard
@@ -38,13 +38,13 @@ without telling the user anything that the menu bar doesn't already tell them.
    shrinks so it never overflows the band at 175%. The row drags the window; the button
    doesn't. The 44px logo in the "No VMs yet" view stays.
    > Deviation: the label is "Reset Zoom" (an Open item), because "Actual Size" suggests 100%.
-6. [ ] **Resize the sidebar by dragging its right border.** The cursor changes over the
-   border. The width stays between 180 and 400 CSS px, and the main pane never gets narrower
-   than about 360 CSS px. Double-clicking the border resets it to 232. Only a drag or reset
-   saves the width (in `settings.json`, on release); a small window or high zoom may squeeze
-   the sidebar for a while without overwriting the saved width, and it returns once there is
-   room. The width is in CSS px, so it scales with zoom. The handle looks like the output
-   panel's top edge: an 8px hit area with a thin `busy-soft` line on hover.
+6. [x] **Resize the sidebar by dragging its right border.** The cursor changes over an 8px hit
+   area, and a thin `busy-soft` line shows on hover or while dragging, like the output panel's
+   edge; the arrow keys work on the focused border too. The width stays between 180 and 400
+   CSS px, and the main pane keeps at least 360. A double-click resets it to 232. Only a drag,
+   arrow key or reset saves the width (in `settings.json`); a narrow window or high zoom
+   squeezes the sidebar without overwriting it, and it returns once there is room. The width is
+   in CSS px, so it scales with zoom.
 
 ## UX principles
 
