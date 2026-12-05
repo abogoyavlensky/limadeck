@@ -373,3 +373,12 @@ test("zoom shortcuts work while the terminal has focus, and the shell doesn't se
   await expect.poll(() => zoomLevel(page)).toBe("1.1");
   expect(await termText(page, "default")).toBe(before);
 });
+
+test("the sidebar starts with Instances and +, with no app name or logo", async ({ page }) => {
+  const sidebar = page.locator("aside");
+  await expect(sidebar).not.toContainText("LimaDeck");
+  await expect(sidebar.locator("svg circle")).toHaveCount(0);
+  await expect(sidebar.getByText("Instances", { exact: true })).toBeVisible();
+  await sidebar.getByRole("button", { name: "New VM" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+});

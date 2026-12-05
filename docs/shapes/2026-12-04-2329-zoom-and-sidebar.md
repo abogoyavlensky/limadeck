@@ -1,6 +1,6 @@
 # Shape: Zoom, a bigger default and a resizable sidebar
 
-**Status: in progress on `shape/zoom-and-sidebar` · 0/6** · base `32e307c` · 2026-12-05
+**Status: in progress on `shape/zoom-and-sidebar` · 5/6** · base `32e307c` · 2026-12-05
 
 Origin: a discussion on 2026-12-04 that started from four requests: drop the logo and name from
 the sidebar's top corner, make text and elements bigger by default, add zoom with keyboard
@@ -16,28 +16,28 @@ without telling the user anything that the menu bar doesn't already tell them.
 
 ## Items
 
-1. [ ] **A bigger window by default.** The window opens at 1280×820 and can't be made smaller
-   than 980×620. At 125% zoom that is about 1024×656 and 784×496 CSS px, so every layout keeps
+1. [x] **A bigger window by default.** The window opens at 1280×820 and can't be made smaller
+   than 980×620: at 125% that is about 1024×656 and 784×496 CSS px, so every layout keeps
    today's room. The Linux e2e suite's 1400×900 Xvfb screen still fits.
-2. [ ] **The whole UI zooms, and the default is 125%.** Zoom scales everything evenly,
-   including the built-in terminal (which refits its columns and rows and resizes the PTY) and
-   the YAML editor. The steps are 75, 90, 100, 110, 125, 150 and 175%. The level is saved in
-   `settings.json` and applied before the window is first shown, so it never flashes at 100%.
-   Settings files without a zoom level, including every existing install, get 125%.
-3. [ ] **Zoom from the macOS menu.** A new View menu has Zoom In (⌘= and ⌘+), Zoom Out (⌘−) and
-   Reset Zoom (⌘0, which goes back to 125%, not 100%). The shortcuts work while the terminal or
-   the YAML editor has focus. At the top and bottom steps, the matching item is disabled or
-   does nothing.
-4. [ ] **The same shortcuts on Linux and in the browser dev server.** Ctrl+=, Ctrl++, Ctrl+−
-   and Ctrl+0 do the same as the macOS menu, with the same steps and saving, even while the
-   terminal has focus. The fake backend only records the level (no CSS zoom, which would change
-   how CodeMirror and the terminal measure in every existing spec), so the UI tests check the
-   shortcuts, steps, reset and saved level, not pixels.
-5. [ ] **No logo or name in the sidebar; Instances sits at the top.** The "Instances" label and
-   its + button become the first row. On macOS they share the row with the traffic lights:
-   they start to the right of the lights and line up with them vertically at every zoom level,
-   because the lights are native and don't scale. The row's empty space still drags the window,
-   and the + button doesn't. The 44px logo in the "No VMs yet" view stays.
+2. [x] **The whole UI zooms, and the default is 125%.** The webview zooms natively, so the
+   terminal and the YAML editor scale with everything else. When the pixel ratio changes, the
+   terminal takes the new one and redraws sharp. The steps are 75, 90, 100, 110, 125, 150 and
+   175%. The level is saved in `settings.json` and applied at launch before the page loads; a
+   settings file without one, or with an odd value, gets 125% or the nearest step.
+3. [x] **Zoom from the macOS menu.** A new View menu has Zoom In (⌘=), Zoom Out (⌘−) and Reset
+   Zoom (⌘0, back to 125%). The page catches ⌘+ (Shift+=), which a menu item can't also carry.
+   It also stops the menu's keys from reaching the terminal and the editor, so the menu still
+   gets them while those have focus. At the top and bottom steps the items do nothing.
+4. [x] **The same shortcuts on Linux and in the browser dev server.** Ctrl+=, Ctrl++, Ctrl+−
+   and Ctrl+0 (Cmd in a browser on a Mac) do the same as the menu, through the same backend
+   command and saving, and the shell never sees them. The fake backend only records the level
+   and keeps it across reloads, so the UI tests check levels, not pixels.
+5. [x] **No logo or name in the sidebar; Instances sits at the top.** The "Instances" label and
+   its + button are the first row. On macOS the row shares the traffic lights' band: its
+   height and left inset are in physical points (CSS px divided by the zoom), and the + button
+   shrinks so it never overflows the band at 175%. The row drags the window; the button
+   doesn't. The 44px logo in the "No VMs yet" view stays.
+   > Deviation: the label is "Reset Zoom" (an Open item), because "Actual Size" suggests 100%.
 6. [ ] **Resize the sidebar by dragging its right border.** The cursor changes over the
    border. The width stays between 180 and 400 CSS px, and the main pane never gets narrower
    than about 360 CSS px. Double-clicking the border resets it to 232. Only a drag or reset
