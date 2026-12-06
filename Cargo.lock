@@ -2157,7 +2157,7 @@ dependencies = [
 
 [[package]]
 name = "limadeck"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "limadeck-core",
  "notify",
@@ -2176,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "limadeck-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
