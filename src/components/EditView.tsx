@@ -6,7 +6,7 @@ import { act, stopEditing, useApp } from "@/lib/store";
 import type { Fields, FormCheck, Instance } from "@/lib/types";
 import { Header } from "./Header";
 import { MountsEditor } from "./MountsEditor";
-import { Button, NumberInput, Section } from "./ui";
+import { Button, Checkbox, NumberInput, Section } from "./ui";
 import { YamlEditor } from "./YamlEditor";
 
 /** Paths the form shows with `~`; Lima gets them back expanded. */
@@ -22,6 +22,10 @@ export function EditView({ inst, mode }: { inst: Instance; mode: "form" | "yaml"
   const broken = inst.status === "Broken";
   const effective = broken ? "yaml" : mode;
   const setMode = (m: "form" | "yaml") => useApp.setState({ editing: { name: inst.name, mode: m } });
+  // Checked each time the editor opens (App keys this view by instance), and
+  // kept while switching between Form and YAML.
+  const [startAfter, setStartAfter] = useState(true);
+  const footer = { startAfter, setStartAfter };
   return (
     <>
       <Header>
@@ -51,35 +55,45 @@ export function EditView({ inst, mode }: { inst: Instance; mode: "form" | "yaml"
           </div>
         )}
       </Header>
-      {effective === "form" ? <FormEditor key={`f-${inst.name}`} inst={inst} /> : <YamlPane key={`y-${inst.name}`} inst={inst} />}
+      {effective === "form" ? <FormEditor key={`f-${inst.name}`} inst={inst} footer={footer} /> : <YamlPane key={`y-${inst.name}`} inst={inst} footer={footer} />}
     </>
   );
 }
 
-function Footer({ inst, canSave, onSave, saveLabel }: { inst: Instance; canSave: boolean; onSave: () => void; saveLabel?: string }) {
+type FooterState = { startAfter: boolean; setStartAfter: (v: boolean) => void };
+
+/** Cancel and Save. A stopped VM can be started after saving (on by default);
+    a running one is always restarted. `onSave` gets whether to start. */
+function Footer({ inst, canSave, onSave, footer }: { inst: Instance; canSave: boolean; onSave: (start: boolean) => void; footer: FooterState }) {
   const running = inst.status === "Running";
+  const stopped = inst.status === "Stopped";
   // An action from the menu bar can start while the editor is open; the draft stays, Save waits.
   const busy = useApp((s) => s.snap.busy[inst.name]);
+  const start = stopped && footer.startAfter;
   return (
     <footer className="flex flex-none flex-wrap items-center justify-between gap-x-3 gap-y-[10px] border-t border-line bg-surface px-5 py-3">
-      <span className="text-ink-3">
-        {busy
-          ? `Saving is paused until the ${actionNoun(busy)} finishes.`
-          : running
-            ? `${inst.name} is running. Saving stops it, applies the changes and starts it again.`
-            : "Changes take effect at the next start."}
-      </span>
+      {busy ? (
+        <span className="text-ink-3">{`Saving is paused until the ${actionNoun(busy)} finishes.`}</span>
+      ) : running ? (
+        <span className="text-ink-3">{`${inst.name} is running. Saving stops it, applies the changes and starts it again.`}</span>
+      ) : stopped ? (
+        <Checkbox checked={footer.startAfter} onChange={footer.setStartAfter} label="Start after saving">
+          Start after saving
+        </Checkbox>
+      ) : (
+        <span className="text-ink-3">Changes take effect at the next start.</span>
+      )}
       <div className="flex gap-2">
         <Button onClick={stopEditing}>Cancel</Button>
-        <Button variant="primary" disabled={!canSave || Boolean(busy)} onClick={onSave}>
-          {saveLabel ?? (running ? "Save and restart" : "Save")}
+        <Button variant="primary" disabled={!canSave || Boolean(busy)} onClick={() => onSave(start)}>
+          {running ? "Save and restart" : start ? "Save and start" : "Save"}
         </Button>
       </div>
     </footer>
   );
 }
 
-function FormEditor({ inst }: { inst: Instance }) {
+function FormEditor({ inst, footer }: { inst: Instance; footer: FooterState }) {
   const paths = useHomePaths();
   const [before, setBefore] = useState<Fields | null>(null);
   const [fields, setFields] = useState<Fields | null>(null);
@@ -155,12 +169,12 @@ function FormEditor({ inst }: { inst: Instance }) {
           </div>
         </Section>
       </div>
-      <Footer inst={inst} canSave={canSave} onSave={() => act(() => api.saveEdit(inst.name, stored))} />
+      <Footer inst={inst} canSave={canSave} footer={footer} onSave={(start) => act(() => api.saveEdit(inst.name, stored, start))} />
     </>
   );
 }
 
-function YamlPane({ inst }: { inst: Instance }) {
+function YamlPane({ inst, footer }: { inst: Instance; footer: FooterState }) {
   const [original, setOriginal] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -213,7 +227,7 @@ function YamlPane({ inst }: { inst: Instance }) {
           {error ? error : checking ? "Checking…" : "limactl validate: OK"}
         </div>
       </div>
-      <Footer inst={inst} canSave={changed && !error && !checking} onSave={() => act(() => api.saveYaml(inst.name, text))} />
+      <Footer inst={inst} canSave={changed && !error && !checking} footer={footer} onSave={(start) => act(() => api.saveYaml(inst.name, text, start))} />
     </>
   );
 }

@@ -21,7 +21,8 @@ const DESCRIPTIONS: Record<string, string> = {
   "ubuntu-lts": "Ubuntu LTS",
 };
 
-const NEW_VM: Fields = { cpus: 4, memoryGib: 4, diskGib: 100, mounts: [{ location: "~", writable: false }] };
+// No mounts: a new VM sees none of the host's folders until the user adds one.
+const NEW_VM: Fields = { cpus: 4, memoryGib: 4, diskGib: 100, mounts: [] };
 
 export function CreateDialog() {
   const open = useApp((s) => s.dialog?.kind === "create");

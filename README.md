@@ -1,4 +1,8 @@
-# LimaDeck
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" alt="LimaDeck" width="128" height="128">
+</p>
+
+<h1 align="center">LimaDeck</h1>
 
 A desktop app for [Lima](https://lima-vm.io) virtual machines on macOS: see
 every instance and its status, start and stop them with live output, create
@@ -46,10 +50,11 @@ when you click Update.
   the instance as it runs. The output stays there after it finishes, a failure
   opens it with the host agent's log, and a stop that hangs offers Force stop.
 - **Create** from a Lima template (or your own YAML file) with name, CPUs,
-  memory, disk and mounts.
+  memory, disk and mounts. A new VM mounts no host folders unless you add one.
 - **Edit** CPUs, memory, disk and mounts with a form that shows the exact
   `limactl edit --set` it runs, or edit the whole `lima.yaml`, checked by
-  `limactl validate` before it is saved. Saving a running VM restarts it.
+  `limactl validate` before it is saved. Saving a running VM restarts it;
+  a stopped one starts after saving unless you uncheck "Start after saving".
 - **Broken instances** show Lima's error and the way out: fix the YAML or
   delete the instance.
 - **Delete** with the name typed to confirm. Protected instances are never

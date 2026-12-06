@@ -16,6 +16,8 @@ pub enum Action {
     Restart,
     Edit,
     SaveAndRestart,
+    /// Save a stopped VM's form or YAML, then start it.
+    SaveAndStart,
     SaveYaml,
     Delete,
 }
@@ -25,7 +27,7 @@ impl Action {
     pub fn transient_label(self) -> &'static str {
         match self {
             Action::Create => "Creating…",
-            Action::Start => "Starting…",
+            Action::Start | Action::SaveAndStart => "Starting…",
             Action::Stop | Action::ForceStop => "Stopping…",
             Action::Restart | Action::SaveAndRestart => "Restarting…",
             Action::Edit | Action::SaveYaml => "Saving…",
@@ -37,7 +39,7 @@ impl Action {
     pub fn verb(self) -> &'static str {
         match self {
             Action::Create => "create",
-            Action::Start => "start",
+            Action::Start | Action::SaveAndStart => "start",
             Action::Stop => "stop",
             Action::ForceStop => "force stop",
             Action::Restart | Action::SaveAndRestart => "restart",
@@ -188,6 +190,8 @@ mod tests {
     fn labels() {
         assert_eq!(Action::Start.transient_label(), "Starting…");
         assert_eq!(Action::SaveAndRestart.transient_label(), "Restarting…");
+        assert_eq!(Action::SaveAndStart.transient_label(), "Starting…");
+        assert_eq!(Action::SaveAndStart.verb(), "start");
         assert_eq!(Action::ForceStop.verb(), "force stop");
     }
 }

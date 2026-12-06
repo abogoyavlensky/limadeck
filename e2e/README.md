@@ -8,7 +8,8 @@
   `limactl`, which boots real VMs under QEMU with KVM. They cover the
   roadmap's "done when" checks that can run on Linux: live status from
   terminal changes, create, start, stop, restart, two instances driven at
-  once, the edit form (stopped, and Save and restart on a running VM), the
+  once, the edit form (stopped, Save and start, and Save and restart on a
+  running VM), the
   YAML editor, Broken instances, a failed start, the built-in terminal
   (`limactl shell` in a PTY: a command and its reply, exit, Reconnect, the VM
   stopping under it), delete, and the missing-Lima screen. Force stop,

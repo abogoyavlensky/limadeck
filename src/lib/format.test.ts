@@ -25,6 +25,9 @@ describe("format", () => {
     expect(doneLabel("delete")).toBe("Deleted");
     expect(failedTitle("start")).toBe("The VM did not start");
     expect(failedTitle("edit")).toBe("The changes were not saved");
+    expect(busyLabel("saveAndStart")).toBe("Starting…");
+    expect(doneLabel("saveAndStart")).toBe("Started");
+    expect(failedTitle("saveAndStart")).toBe("The save and start did not finish");
   });
 
   it("says how long ago something finished", () => {

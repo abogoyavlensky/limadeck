@@ -18,14 +18,18 @@ export function Sidebar() {
 
   return (
     <aside className="flex min-w-0 flex-auto flex-col gap-1 bg-sidebar px-[10px] pt-[14px] pb-[10px]">
-      {/* On macOS the traffic lights sit at the left of this row (overlay
-          title bar). They are native and don't zoom, so the row keeps their
-          height and clears them in physical points: CSS px divided by --zoom. */}
-      <div
-        data-tauri-drag-region
-        className={cn("flex flex-none items-center justify-between gap-2", mac ? "-mx-[10px] -mt-[14px] pr-[10px]" : "pl-2")}
-        style={mac ? { height: "calc(38px / var(--zoom, 1))", paddingLeft: "calc(80px / var(--zoom, 1))" } : undefined}
-      >
+      {/* On macOS the traffic lights sit in an empty band at the top (overlay
+          title bar). They are native and don't zoom, so the band keeps their
+          height in physical points: CSS px divided by --zoom. */}
+      {mac && (
+        <div
+          data-tauri-drag-region
+          aria-hidden
+          className="-mx-[10px] -mt-[14px] flex-none"
+          style={{ height: "calc(38px / var(--zoom, 1))" }}
+        />
+      )}
+      <div data-tauri-drag-region className="flex flex-none items-center justify-between gap-2 pl-2">
         {/* The label gives way first, so + stays visible in a 180px sidebar at 75%. */}
         <span data-tauri-drag-region className="min-w-0 truncate text-[11.5px] font-semibold text-ink-4">
           Instances
@@ -35,8 +39,7 @@ export function Sidebar() {
           aria-label="New VM"
           title="New VM"
           onClick={() => openDialog({ kind: "create" })}
-          // Never taller than the traffic lights' row, even at 175%.
-          className="inline-flex size-[min(26px,calc(38px/var(--zoom,1)))] flex-none items-center justify-center rounded-[6px] text-ink-icon hover:bg-selected"
+          className="inline-flex size-[26px] flex-none items-center justify-center rounded-[6px] text-ink-icon hover:bg-selected"
         >
           <Plus size={16} strokeWidth={2} />
         </button>

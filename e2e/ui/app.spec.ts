@@ -21,6 +21,19 @@ test("lists instances and shows the selected one", async ({ page }) => {
   await expect(page.getByText("limactl 2.3.0")).toBeVisible();
 });
 
+test("port forwards always say that guest ports are forwarded, with or without rules", async ({ page }) => {
+  const card = () => page.getByRole("heading", { name: "Port forwards" }).locator("xpath=../..");
+  // Rules from the config, then the sentence that they are not the whole story.
+  await expect(card()).toContainText("→ 127.0.0.1:8080");
+  await expect(card()).toContainText("The rules above come from the instance's config. Other ports opened in the guest are forwarded to localhost automatically.");
+  await row(page, "docker").click();
+  await expect(card()).toContainText("guest /run/user/501/docker.sock");
+  await expect(card()).toContainText("Other ports opened in the guest are forwarded to localhost automatically.");
+  await row(page, "ubuntu-lts").click();
+  await expect(card()).toContainText("Ports opened in the guest are forwarded to localhost automatically.");
+  await expect(card()).not.toContainText("rules above");
+});
+
 test("start streams output into the panel and the page stays", async ({ page }) => {
   await row(page, "ubuntu-lts").click();
   await fake(page, "__fake.hold()");
@@ -143,6 +156,8 @@ test("the YAML editor validates before it saves", async ({ page }) => {
   const editor = page.getByRole("textbox", { name: "lima.yaml" });
   await expect(editor).toContainText("cpus: 4");
   await expect(page.getByText("limactl validate: OK")).toBeVisible();
+  // Saving only, without the start that is on by default for a stopped VM.
+  await page.getByLabel("Start after saving").uncheck();
   await expect(btn(page, "Save")).toBeDisabled();
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
@@ -155,6 +170,45 @@ test("the YAML editor validates before it saves", async ({ page }) => {
   await expect(page.getByText("limactl validate: OK")).toBeVisible();
   await btn(page, "Save").click();
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
+  await expect(page.getByText(/^Saved in \d+ s$/)).toBeVisible({ timeout: 8000 });
+  await expect(row(page, "ubuntu-lts")).toContainText("Stopped");
+});
+
+test("editing a stopped VM starts it after saving unless unchecked; a running VM has no checkbox", async ({ page }) => {
+  await row(page, "default").click();
+  await btn(page, "Edit").click();
+  await expect(page.getByLabel("Start after saving")).toHaveCount(0);
+  await expect(btn(page, "Save and restart")).toBeVisible();
+  await btn(page, "Cancel").click();
+
+  await row(page, "ubuntu-lts").click();
+  await btn(page, "Edit").click();
+  const box = page.getByLabel("Start after saving");
+  await expect(box).toBeChecked();
+  await expect(page.getByText("Changes take effect at the next start.")).toHaveCount(0);
+  await page.getByLabel("CPUs").fill("2");
+  await expect(btn(page, "Save and start")).toBeEnabled();
+  // Unchecked, it is a plain save; the choice survives a switch to YAML and back.
+  await box.uncheck();
+  await expect(btn(page, "Save")).toBeEnabled();
+  await btn(page, "YAML").click();
+  await expect(page.getByLabel("Start after saving")).not.toBeChecked();
+  await btn(page, "Form").click();
+  await expect(page.getByLabel("Start after saving")).not.toBeChecked();
+  // Closing the editor forgets the choice: it opens checked again.
+  await btn(page, "Cancel").click();
+  await btn(page, "Edit").click();
+  await expect(page.getByLabel("Start after saving")).toBeChecked();
+
+  await page.getByLabel("CPUs").fill("2");
+  await fake(page, "__fake.hold()");
+  await btn(page, "Save and start").click();
+  await expect(row(page, "ubuntu-lts")).toContainText("Starting…");
+  await expect(page.getByRole("log", { name: "Output" })).toContainText("limactl start ubuntu-lts");
+  await fake(page, "__fake.release()");
+  await expect(page.getByText(/^Started in \d+ s$/)).toBeVisible({ timeout: 8000 });
+  await expect(row(page, "ubuntu-lts")).toContainText("Running");
+  await expect(page.getByRole("main")).toContainText(/CPUs\s*2/);
 });
 
 test("a broken instance shows Lima's error, its log, and the YAML way out", async ({ page }) => {
@@ -182,12 +236,16 @@ test("creating a VM: suggested name, checks, progress, then the new VM", async (
   await expect(dialog.getByText("Use letters, digits")).toBeVisible();
   await dialog.getByLabel("Name").fill("tiny");
   await dialog.getByLabel("CPUs").fill("2");
+  // No host folder is mounted unless the user adds one.
+  await expect(dialog.getByText("No host folders are mounted.")).toBeVisible();
+  await expect(dialog.getByLabel("Mount path 1")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Create VM" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(row(page, "tiny")).toContainText(/Creating…/);
   await expect(page.getByRole("log", { name: "Output" })).toContainText("Downloaded the image");
   await expect(page.getByRole("heading", { name: "General" })).toBeVisible({ timeout: 8000 });
   await expect(row(page, "tiny")).toContainText("Running");
+  await expect(page.getByText("No mounts", { exact: true })).toBeVisible();
 });
 
 test("deleting needs the name typed; protected instances can't be deleted", async ({ page }) => {
@@ -381,6 +439,20 @@ test("the sidebar starts with Instances and +, with no app name or logo", async 
   await expect(sidebar.getByText("Instances", { exact: true })).toBeVisible();
   await sidebar.getByRole("button", { name: "New VM" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("on macOS Instances and + sit below the traffic lights' band; on Linux at the top", async ({ page }) => {
+  const top = async () => {
+    const aside = (await page.locator("aside").boundingBox())!;
+    const plus = (await page.locator("aside").getByRole("button", { name: "New VM" }).boundingBox())!;
+    return plus.y - aside.y;
+  };
+  // The band is 38 physical points: 38 CSS px divided by the zoom.
+  const zoom = Number(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--zoom")));
+  expect(await top()).toBeGreaterThanOrEqual(38 / zoom);
+  await page.goto("/?step=60&platform=linux");
+  await expect(row(page, "default")).toBeVisible();
+  expect(await top()).toBeLessThan(38 / zoom);
 });
 
 test("dragging the sidebar's border resizes it within limits, keeps the width, and a double-click resets it", async ({ page }) => {
