@@ -1,6 +1,6 @@
 # Shape: Instances below the traffic lights, no default mount, start after saving
 
-**Status: done on `shape/sidebar-mounts-edit-start`, not pushed** · base `f32270b` · 2026-12-05
+**Status: done: https://github.com/abogoyavlensky/limadeck/pull/5** · base `f32270b` · 2026-12-05
 
 Origin: a discussion on 2026-12-05 about five screenshots from the owner's Mac: the Instances
 row beside the traffic lights, a port opened in the guest that the Port forwards card doesn't
