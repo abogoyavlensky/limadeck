@@ -89,6 +89,7 @@ function checkFields(f: Fields, minDisk: number | null): FieldError[] {
     if (!loc) errors.push({ field: `mounts.${i}`, message: "Enter a folder." });
     else if (!(loc.startsWith("/") || loc === "~" || loc.startsWith("~/")))
       errors.push({ field: `mounts.${i}`, message: "Use an absolute path or one starting with ~." });
+    else if (f.mounts.slice(0, i).some((o) => o.location.trim() === loc)) errors.push({ field: `mounts.${i}`, message: "This folder is already mounted." });
   });
   return errors;
 }

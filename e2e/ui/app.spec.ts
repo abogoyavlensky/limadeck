@@ -286,6 +286,8 @@ test.describe("creating from a YAML file", () => {
     await dialog.getByLabel("Name").fill("mine");
     await pick(page, DEV);
     await dialog.getByLabel("CPUs").fill("6");
+    await dialog.getByLabel("Mount path 2").fill("~/code/app");
+    await expect(dialog.getByText("This folder is already mounted.")).toBeVisible();
     await dialog.getByRole("button", { name: "Remove mount 2" }).click();
     await expect(dialog.getByLabel("Name")).toHaveValue("mine");
     await (await createAndReadCommand(page)).toHaveText(
