@@ -1,6 +1,6 @@
 # Shape: a VM from your own YAML is the VM the file describes
 
-**Status: in progress on `shape/create-from-yaml` · 0/4** · base `95475c3` · 2026-12-20
+**Status: in progress on `shape/create-from-yaml` · 4/4** · base `95475c3` · 2026-12-20
 
 Origin: the landing page discussion on 2026-12-20. The page leads with "Bring your own YAML", and
 checking that claim showed that the app replaces part of the file.
@@ -13,22 +13,27 @@ whatever the file says: the form never reads the file, and `create_expression` a
 
 ## Items
 
-1. [ ] **The form shows what the file asks for.** Picking a YAML file fills CPUs, memory, disk and
+1. [x] **The form shows what the file asks for.** Picking a YAML file fills CPUs, memory, disk and
    mounts with the values Lima resolves for it, including those from its `base` templates and Lima's
-   defaults. They come from `limactl template yq FILE EXPR` (works on 2.0.0, 2.1.1 and 2.3), so the
-   app parses no YAML itself. Paths in the home folder show as `~/…`. A name the user typed stays.
-2. [ ] **Only what the user changes is sent.** With a file, `limactl create` gets a `--set` naming
+   defaults, read with `limactl template yq`. A line under the title says the values come from the
+   file. Paths in the home folder show as `~/…`. A name the user typed stays.
+2. [x] **Only what the user changes is sent.** With a file, `limactl create` gets a `--set` naming
    just the fields that differ from the file's values, and no `--set` when nothing does. Everything
    else in the file (ports, provisioning, mount options) reaches Lima untouched. Lima's templates
-   keep today's behaviour: every field is set and nothing is mounted.
-3. [ ] **Reading the file is visible, and a bad file says why.** While Lima reads the file the
-   dialog says so and Create VM is disabled; the user can cancel, pick a template or pick another
-   file, and a late answer for an earlier pick is ignored. If Lima can't load the file, the form is
-   replaced by Lima's own message naming the file, Create VM stays disabled, and the ways out are
-   picking a file again or a template.
-4. [ ] **The landing page promises it.** The YAML section of `landing/` says you get the VM the file
-   describes, `dev.yaml` asks for its own CPUs and a mount, and the drawn dialog, the hero demo and
+   keep their behaviour: every field is set and nothing is mounted.
+3. [x] **Reading the file is visible, and a bad file says why.** While Lima reads the file the
+   dialog says "Reading dev.yaml…" and Create VM is disabled; the user can cancel, pick a template
+   or pick another file, and a late answer for an earlier pick is ignored. If Lima can't load the
+   file, "Lima can't load dev.yaml" and Lima's own message replace the form until the user picks a
+   file again or a template.
+4. [x] **The landing page promises it.** The YAML section of `landing/` says you get the VM the file
+   describes, `dev.yaml` asks for 6 CPUs, 8 GiB and a mount, and the drawn dialog, the hero demo and
    its `limactl create` line show those values.
+   > Deviation: `dev.yaml` uses `base: template:_images/ubuntu-lts`, because `template:ubuntu-lts`
+   > would also mount the home folder.
+
+> Deviation: mount paths are shortened to `~` when they are loaded or picked, no longer on every
+> keystroke, in New VM and Edit. Typing `/Users/meow` used to turn into `~ow` in Edit.
 
 ## UX principles
 
