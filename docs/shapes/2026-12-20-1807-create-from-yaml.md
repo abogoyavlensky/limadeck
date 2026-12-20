@@ -1,6 +1,6 @@
 # Shape: a VM from your own YAML is the VM the file describes
 
-**Status: done on `shape/create-from-yaml`, not pushed** · base `95475c3` · 2026-12-20
+**Status: done: https://github.com/abogoyavlensky/limadeck/pull/6** · base `95475c3` · 2026-12-20
 
 Origin: the landing page discussion on 2026-12-20. The page leads with "Bring your own YAML", and
 checking that claim showed that the app replaces part of the file.
