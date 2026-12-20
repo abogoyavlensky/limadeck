@@ -1,22 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 import { api, errorText } from "@/lib/api";
-import { actionNoun, tildify } from "@/lib/format";
+import { actionNoun } from "@/lib/format";
+import { useHomePaths } from "@/lib/homePaths";
 import { act, stopEditing, useApp } from "@/lib/store";
 import type { Fields, FormCheck, Instance } from "@/lib/types";
 import { Header } from "./Header";
 import { MountsEditor } from "./MountsEditor";
 import { Button, Checkbox, NumberInput, Section } from "./ui";
 import { YamlEditor } from "./YamlEditor";
-
-/** Paths the form shows with `~`; Lima gets them back expanded. */
-function useHomePaths() {
-  const home = useApp((s) => s.info?.home ?? "");
-  return {
-    show: (p: string) => tildify(p, home),
-    store: (p: string) => (home && (p === "~" || p.startsWith("~/")) ? home + p.slice(1) : p),
-  };
-}
 
 export function EditView({ inst, mode }: { inst: Instance; mode: "form" | "yaml" }) {
   const broken = inst.status === "Broken";
@@ -102,13 +94,14 @@ function FormEditor({ inst, footer }: { inst: Instance; footer: FooterState }) {
   useEffect(() => {
     api.editFields(inst.name).then((f) => {
       setBefore(f);
-      setFields(f);
+      setFields(paths.showAll(f));
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inst.name]);
 
   // The backend checks the form and builds the command (core::edit).
   const stored = useMemo(
-    () => fields && { ...fields, mounts: fields.mounts.map((m) => ({ ...m, location: paths.store(m.location) })) },
+    () => fields && paths.storeAll(fields),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fields],
   );
@@ -156,10 +149,10 @@ function FormEditor({ inst, footer }: { inst: Instance; footer: FooterState }) {
           </Section>
           <Section title="Mounts">
             <MountsEditor
-              mounts={fields.mounts.map((m) => ({ ...m, location: paths.show(m.location) }))}
+              mounts={fields.mounts}
               onChange={(mounts) => set({ mounts })}
               errors={check.errors}
-              display={(p) => p}
+              display={paths.show}
             />
           </Section>
         </div>

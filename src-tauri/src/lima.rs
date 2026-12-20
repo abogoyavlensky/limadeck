@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
+use limadeck_core::edit::Fields;
 use limadeck_core::{Instance, commands, instance, version};
 use serde::Serialize;
 use tokio::process::Command;
@@ -183,6 +184,16 @@ pub async fn list(limactl: &str) -> Result<Vec<Instance>, String> {
         return Err(commands::failure_message(&lines).unwrap_or_else(|| "limactl list failed".into()));
     }
     instance::parse_list(&out.stdout, &out.stderr).map_err(|e| e.to_string())
+}
+
+/// What a YAML file asks for, or Lima's message when it can't load the file.
+pub async fn file_fields(limactl: &str, file: &str) -> Result<Fields, String> {
+    let out = run(limactl, &commands::resolve(file)).await?;
+    if !out.ok {
+        let lines: Vec<String> = out.stderr.lines().map(String::from).collect();
+        return Err(commands::failure_message(&lines).unwrap_or_else(|| "limactl could not read the file.".into()));
+    }
+    Fields::from_resolved(&out.stdout)
 }
 
 pub async fn templates(limactl: &str) -> Result<Vec<String>, String> {

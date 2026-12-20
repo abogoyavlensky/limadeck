@@ -20,7 +20,7 @@ export function MountsEditor({
   mounts: MountField[];
   onChange: (m: MountField[]) => void;
   errors: FieldError[];
-  /** Shows a stored path the way the user knows it (`~/...`). */
+  /** A picked folder the way the user knows it (`~/...`). */
   display: (path: string) => string;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
@@ -29,7 +29,7 @@ export function MountsEditor({
   const add = async () => {
     const folder = await pickFolder();
     if (inTauri && folder === null) return;
-    onChange([...mounts, { location: folder ?? "", writable: false }]);
+    onChange([...mounts, { location: folder ? display(folder) : "", writable: false }]);
     if (!folder) {
       requestAnimationFrame(() => listRef.current?.querySelectorAll<HTMLInputElement>("input[type=text]").item(mounts.length)?.focus());
     }
@@ -46,7 +46,7 @@ export function MountsEditor({
               <TextInput
                 type="text"
                 aria-label={`Mount path ${i + 1}`}
-                value={display(m.location)}
+                value={m.location}
                 invalid={Boolean(error)}
                 onChange={(e) => update(i, { location: e.target.value })}
                 className="flex-auto font-mono text-[12.5px]"
@@ -59,7 +59,7 @@ export function MountsEditor({
                   icon={<FolderOpen size={15} />}
                   onClick={async () => {
                     const f = await pickFolder();
-                    if (f) update(i, { location: f });
+                    if (f) update(i, { location: display(f) });
                   }}
                 />
               )}

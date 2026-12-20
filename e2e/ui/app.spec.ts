@@ -248,6 +248,130 @@ test("creating a VM: suggested name, checks, progress, then the new VM", async (
   await expect(page.getByText("No mounts", { exact: true })).toBeVisible();
 });
 
+test.describe("creating from a YAML file", () => {
+  const DEV = "/Users/me/code/app/dev.yaml";
+  const BROKEN = "/Users/me/broken.yaml";
+
+  const pick = async (page: Page, path: string | null) => {
+    await fake(page, `__fake.pick(${JSON.stringify(path)})`);
+    await page.getByRole("dialog").getByRole("button", { name: "Use a YAML file…" }).click();
+  };
+  /** The command the create ran, from its output. */
+  const createAndReadCommand = async (page: Page) => {
+    await page.getByRole("dialog").getByRole("button", { name: "Create VM" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    return expect(page.getByText(/^\$ limactl create/));
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await page.getByRole("button", { name: "New VM" }).click();
+  });
+
+  test("the form shows what the file asks for, and an untouched form changes nothing", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    await pick(page, DEV);
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("2");
+    await expect(dialog.getByLabel("Memory (GiB)")).toHaveValue("8");
+    await expect(dialog.getByLabel("Disk (GiB)")).toHaveValue("40");
+    await expect(dialog.getByLabel("Mount path 1")).toHaveValue("~/code/app");
+    await expect(dialog.getByRole("checkbox", { name: "Mount 1 writable" })).toBeChecked();
+    await expect(dialog.getByLabel("Mount path 2")).toHaveValue("~");
+    await expect(dialog.getByLabel("Name")).toHaveValue("dev");
+    await expect(dialog.getByText("Lima gets only what you change here.")).toBeVisible();
+    await (await createAndReadCommand(page)).toHaveText(`$ limactl create --tty=false --name dev ${DEV}`);
+  });
+
+  test("only the changed fields are sent, and a typed name stays", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("mine");
+    await pick(page, DEV);
+    await dialog.getByLabel("CPUs").fill("6");
+    await dialog.getByRole("button", { name: "Remove mount 2" }).click();
+    await expect(dialog.getByLabel("Name")).toHaveValue("mine");
+    await (await createAndReadCommand(page)).toHaveText(
+      `$ limactl create --tty=false --name mine --set '.cpus = 6 | .mounts = [{"location":"/Users/me/code/app","writable":true}]' ${DEV}`,
+    );
+  });
+
+  test("values Lima accepts don't block the form until they are changed", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    await pick(page, "/Users/me/tiny.yaml");
+    await expect(dialog.getByLabel("Memory (GiB)")).toHaveValue("0.3");
+    await expect(dialog.getByRole("button", { name: "Create VM" })).toBeEnabled();
+    await dialog.getByLabel("Memory (GiB)").fill("0.4");
+    await expect(dialog.getByText("At least 0.5 GiB.")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Create VM" })).toBeDisabled();
+  });
+
+  test("going back to a template restores the new-VM defaults", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    await pick(page, DEV);
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("2");
+    // Cancelling the file dialog changes nothing.
+    await pick(page, null);
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("2");
+    await dialog.getByRole("button", { name: "alpine" }).click();
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("4");
+    await expect(dialog.getByText("No host folders are mounted.")).toBeVisible();
+    await expect(dialog.getByText("Lima gets only what you change here.")).toHaveCount(0);
+    // Between templates, edits stay.
+    await dialog.getByLabel("CPUs").fill("3");
+    await dialog.getByRole("button", { name: "debian" }).click();
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("3");
+    await (await createAndReadCommand(page)).toHaveText(
+      `$ limactl create --tty=false --name debian --set '.cpus = 3 | .memory = "4GiB" | .disk = "100GiB" | .mounts = []' template:debian`,
+    );
+  });
+
+  test("a file Lima can't load shows Lima's message, and a good file recovers", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    await pick(page, BROKEN);
+    await expect(dialog.getByRole("alert")).toContainText("Lima can't load broken.yaml");
+    await expect(dialog.getByRole("alert")).toContainText("sequence end token ']' not found");
+    await expect(dialog.getByLabel("CPUs")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Create VM" })).toBeDisabled();
+    await pick(page, DEV);
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("2");
+    await expect(dialog.getByRole("button", { name: "Create VM" })).toBeEnabled();
+  });
+
+  test("while Lima reads a file the form waits, and a late answer is ignored", async ({ page }) => {
+    const dialog = page.getByRole("dialog");
+    const create = dialog.getByRole("button", { name: "Create VM" });
+    await fake(page, "__fake.holdReads(true)");
+    await pick(page, DEV);
+    await expect(dialog.getByRole("status")).toHaveText("Reading dev.yaml…");
+    await expect(create).toBeDisabled();
+    // A template picked meanwhile wins over the file's answer.
+    await dialog.getByRole("button", { name: "alpine" }).click();
+    await expect(create).toBeEnabled();
+    await fake(page, `__fake.releaseRead(${JSON.stringify(DEV)})`);
+    await page.waitForTimeout(100);
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("4");
+    // So does another file, even when the earlier one fails after it.
+    await pick(page, BROKEN);
+    await pick(page, DEV);
+    await fake(page, `__fake.releaseRead(${JSON.stringify(BROKEN)})`);
+    await page.waitForTimeout(100);
+    await expect(dialog.getByRole("status")).toHaveText("Reading dev.yaml…");
+    await fake(page, `__fake.releaseRead(${JSON.stringify(DEV)})`);
+    await expect(dialog.getByLabel("CPUs")).toHaveValue("2");
+    // Cancel leaves while a file is being read.
+    await pick(page, BROKEN);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+});
+
+test("a mount path is kept as typed, even when it starts like the home folder", async ({ page }) => {
+  await btn(page, "Edit").click();
+  await expect(page.getByLabel("Mount path 2")).toHaveValue("~/code/limadeck");
+  await page.getByLabel("Mount path 2").fill("");
+  await page.getByLabel("Mount path 2").pressSequentially("/Users/meow");
+  await expect(page.getByLabel("Mount path 2")).toHaveValue("/Users/meow");
+});
+
 test("deleting needs the name typed; protected instances can't be deleted", async ({ page }) => {
   await page.getByRole("button", { name: "Delete instance" }).click();
   const dialog = page.getByRole("dialog");

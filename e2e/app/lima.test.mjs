@@ -2,15 +2,19 @@
 // Ordered: later steps use the VM earlier steps create. Boots take about a
 // minute each under QEMU/KVM.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { By, Key, anyButton, button, click, fill, label, launch, row, text, textOf, waitFor, waitGone, waitTerminal, waitText } from "./driver.mjs";
+import { By, Key, answerFileDialog, anyButton, button, click, fill, label, launch, row, text, textOf, waitFor, waitGone, waitTerminal, waitText } from "./driver.mjs";
 import { cleanup, limactl, readYaml, status, writeYaml } from "./lima.mjs";
 
 const BOOT = 240_000;
 const UI = "e2e-ui";
 const CLI = "e2e-cli";
 const TWO = "e2e-two";
+const FILE = "e2e-file";
+let files;
 let driver;
 
 /** Screenshots of the real app, when E2E_SHOTS names a directory. */
@@ -40,13 +44,15 @@ async function saved(name, re, timeout = 30_000) {
 }
 
 before(async () => {
-  cleanup(UI, CLI, TWO);
+  cleanup(UI, CLI, TWO, FILE);
+  files = mkdtempSync(join(tmpdir(), "limadeck-e2e-"));
   driver = await launch();
 });
 
 after(async () => {
   await driver?.quit();
-  cleanup(UI, CLI, TWO);
+  cleanup(UI, CLI, TWO, FILE);
+  rmSync(files, { recursive: true, force: true });
 });
 
 test("phase 0: finds Lima and starts with no instances", async () => {
@@ -86,6 +92,55 @@ test("phase 0: an instance created and deleted in a terminal shows up live", asy
   const t1 = Date.now();
   await waitGone(driver, row(CLI), 5_000);
   console.log(`  disappeared ${Date.now() - t1} ms after limactl delete returned`);
+});
+
+test("a VM from the user's own YAML file is the one the file describes, plus what they changed", async () => {
+  const file = join(files, `${FILE}.yaml`);
+  // Lima reads 3GB as 3 GiB, and its alpine template mounts the home folder.
+  writeFileSync(
+    file,
+    `base: template:alpine\ncpus: 1\nmemory: 768MiB\ndisk: 3GB\nmounts:\n- location: ${files}\n  writable: true\n  mountPoint: /src\nportForwards:\n- guestPort: 3000\n  hostPort: 13000\n`,
+  );
+  const broken = join(files, "broken.yaml");
+  writeFileSync(broken, "base: template:alpine\ncpus: [\n");
+
+  await click(driver, button("New VM"));
+  await answerFileDialog(driver, broken);
+  await click(driver, button("Use a YAML file…"));
+  await waitText(driver, By.xpath("//*[@role='alert']"), /Lima can't load broken\.yaml[\s\S]*(yaml|YAML)/, 15_000);
+  assert.equal((await driver.findElements(button("Create VM"))).length, 0, "Create VM is disabled");
+  await shoot("create-broken-file");
+
+  await answerFileDialog(driver, file);
+  await click(driver, button("Use a YAML file…"));
+  const value = async (l) => (await waitFor(driver, label(l), 15_000)).getAttribute("value");
+  assert.equal(await value("CPUs"), "1");
+  assert.equal(await value("Memory (GiB)"), "0.8");
+  assert.equal(await value("Disk (GiB)"), "3");
+  assert.equal(await value("Mount path 1"), files);
+  assert.equal(await value("Mount path 2"), "~");
+  await waitFor(driver, By.xpath(`//input[@aria-label='Name' and @value='${FILE}']`));
+  await shoot("create-file");
+  await fill(driver, label("CPUs"), 2);
+  await click(driver, By.xpath("//label[normalize-space(.)='Start after creating']/input"));
+  await click(driver, button("Create VM"));
+  await waitGone(driver, By.xpath("//*[@role='dialog']"));
+  await waitText(driver, row(FILE), /Stopped/, 120_000);
+
+  const { config } = JSON.parse(limactl("list", "--json", FILE));
+  assert.equal(config.cpus, 2, "the changed field wins");
+  assert.equal(config.memory, "768MiB", "an unchanged size is not even rounded");
+  assert.equal(config.disk, "3GB");
+  assert.deepEqual(
+    config.mounts.map((m) => [m.location, m.mountPoint, m.writable]),
+    [
+      [files, "/src", true],
+      [process.env.HOME, process.env.HOME, false],
+    ],
+  );
+  assert.ok(config.portForwards.some((p) => p.guestPort === 3000 && p.hostPort === 13000), "the file's port forward");
+  limactl("delete", "--force", FILE);
+  await waitGone(driver, row(FILE), 10_000);
 });
 
 test("phase 2: create a VM from a template in the app, started after creating", async () => {
