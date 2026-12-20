@@ -1,6 +1,6 @@
 # Shape: a VM from your own YAML is the VM the file describes
 
-**Status: in progress on `shape/create-from-yaml` · 4/4** · base `95475c3` · 2026-12-20
+**Status: done on `shape/create-from-yaml`, not pushed** · base `95475c3` · 2026-12-20
 
 Origin: the landing page discussion on 2026-12-20. The page leads with "Bring your own YAML", and
 checking that claim showed that the app replaces part of the file.
@@ -90,5 +90,25 @@ whatever the file says: the form never reads the file, and `create_expression` a
 
 ## Result
 
-_Filled in by `impl`: what shipped, deviations from this shape, owner checks still to do, follow-ups
-(with backlog paths), and one line on what this shape could have said better._
+New VM reads a picked YAML file through `limactl template yq` (`file_fields`), fills the form and
+sends only the differences. Core has a size parser that follows Lima's (all units binary) and a
+check that skips what the user didn't change. The landing page shows the same flow.
+
+**Verified:** the CI checks on Linux, the UI suite (36 passed), the real-app suite against Lima 2.3.0
+(16 passed; a file's 768MiB, 3GB disk, `/src` mount point and port forward reached the VM with only
+CPUs changed), the dialog at 560×354, and the landing page at ten widths. `limactl template yq` was
+also tried on 2.0.0 and 2.1.1.
+
+**Deviations:** under the items. The folder name sent for an unchanged mount is no longer trimmed,
+in Edit too.
+
+**Owner checks (Mac):** pick a real YAML file in the native dialog and create the VM.
+
+**Follow-ups:** `docs/backlog/mount-options-lost-on-change.md`,
+`docs/backlog/empty-number-field-no-message.md`, `docs/backlog/lima-config-values-in-new-vm.md`.
+
+**Learned:** four bullets in `docs/KNOWLEDGE.md` on `template yq`, sizes, base templates and file
+dialogs in tests.
+
+**The shape could have said better:** it guessed how Lima reads `10GB` and missed that the form's own
+checks would refuse valid files; both came out of one probe against real Lima before any code.
