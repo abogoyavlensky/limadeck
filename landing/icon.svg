@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="14.6" fill="#fff" stroke="#2e6f1e" stroke-width="1.8" />
+  <path
+    d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+    transform="rotate(0 16 16)"
+    fill="#7CCB1F"
+    stroke="#7CCB1F"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+    transform="rotate(60 16 16)"
+    fill="#7CCB1F"
+    stroke="#7CCB1F"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+    transform="rotate(120 16 16)"
+    fill="#DDEBBE"
+    stroke="#DDEBBE"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+    transform="rotate(180 16 16)"
+    fill="#DDEBBE"
+    stroke="#DDEBBE"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+    transform="rotate(240 16 16)"
+    fill="#DDEBBE"
+    stroke="#DDEBBE"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+    transform="rotate(300 16 16)"
+    fill="#DDEBBE"
+    stroke="#DDEBBE"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+</svg>

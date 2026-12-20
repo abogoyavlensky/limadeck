@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LimaDeck: your Lima VMs, in plain sight</title>
+    <meta
+      name="description"
+      content="A Mac app for Lima virtual machines. Start, edit and open a shell in any VM, and see the limactl command behind every button."
+    />
+    <meta property="og:title" content="LimaDeck" />
+    <meta property="og:description" content="A Mac app for Lima virtual machines, with the limactl command behind every button." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#B9E548" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="demo.js" defer></script>
+  </head>
+  <body>
+    <div class="top">
+      <div class="demo">
+        <header class="nav">
+          <a class="brand" href="#"
+            ><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="14.6" fill="#fff" stroke="#2e6f1e" stroke-width="1.8" />
+              <path
+                d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+                transform="rotate(0 16 16)"
+                fill="#7CCB1F"
+                stroke="#7CCB1F"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+                transform="rotate(60 16 16)"
+                fill="#7CCB1F"
+                stroke="#7CCB1F"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+                transform="rotate(120 16 16)"
+                fill="#DDEBBE"
+                stroke="#DDEBBE"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+                transform="rotate(180 16 16)"
+                fill="#DDEBBE"
+                stroke="#DDEBBE"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+                transform="rotate(240 16 16)"
+                fill="#DDEBBE"
+                stroke="#DDEBBE"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+                transform="rotate(300 16 16)"
+                fill="#DDEBBE"
+                stroke="#DDEBBE"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              /></svg
+            >LimaDeck</a
+          >
+          <nav><a href="#install">Install</a><a href="https://github.com/abogoyavlensky/limadeck">GitHub</a></nav>
+        </header>
+        <h1>Your Lima VMs, in plain sight.</h1>
+        <p class="lead">A Mac app for Lima. Start, edit and open a shell in any VM, and see the limactl command behind every button.</p>
+        <div class="get">
+          <a class="btn dl" href="https://github.com/abogoyavlensky/limadeck/releases/latest">Download for Mac</a
+          ><button type="button" class="btn send" data-a="send">Send to your Mac</button>
+          <p>Free and open source. Needs Apple silicon and Lima 2.0.</p>
+        </div>
+        <svg class="slice" id="slice" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="14.9" fill="#fff" stroke="#2e6f1e" stroke-width="1.4"></circle>
+          <g class="seg running sel" data-a="seg:default" tabindex="0" role="button" aria-label="default, Running">
+            <g transform="rotate(0 16 16)">
+              <path class="ring" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="pale" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="juice" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+            </g>
+            <text x="16" y="8.1" class="n">default</text>
+            <text x="16" y="9.25" class="s">Running</text>
+          </g>
+          <g class="seg running" data-a="seg:docker" tabindex="0" role="button" aria-label="docker, Running">
+            <g transform="rotate(60 16 16)">
+              <path class="ring" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="pale" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="juice" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+            </g>
+            <text x="22.841600689897067" y="12.05" class="n">docker</text>
+            <text x="22.841600689897067" y="13.200000000000001" class="s">Running</text>
+          </g>
+          <g class="seg stopped" data-a="seg:web" tabindex="0" role="button" aria-label="web, Stopped">
+            <g transform="rotate(120 16 16)">
+              <path class="ring" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="pale" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="juice" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+            </g>
+            <text x="22.841600689897067" y="19.95" class="n">web</text>
+            <text x="22.841600689897067" y="21.099999999999998" class="s">Stopped</text>
+          </g>
+          <g class="seg stopped" data-a="seg:debian" tabindex="0" role="button" aria-label="debian, Stopped">
+            <g transform="rotate(180 16 16)">
+              <path class="ring" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="pale" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="juice" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+            </g>
+            <text x="16" y="23.9" class="n">debian</text>
+            <text x="16" y="25.049999999999997" class="s">Stopped</text>
+          </g>
+          <g class="seg stopped" data-a="seg:k3s" tabindex="0" role="button" aria-label="k3s, Stopped">
+            <g transform="rotate(240 16 16)">
+              <path class="ring" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="pale" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="juice" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+            </g>
+            <text x="9.158399310102933" y="19.95" class="n">k3s</text>
+            <text x="9.158399310102933" y="21.099999999999998" class="s">Stopped</text>
+          </g>
+          <g class="seg empty" data-a="new" tabindex="0" role="button" aria-label="New VM">
+            <g transform="rotate(300 16 16)">
+              <path class="ring" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+              <path class="pale" d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"></path>
+            </g>
+            <text x="9.158399310102935" y="12.249999999999998" class="plus">+</text>
+            <text x="9.158399310102935" y="13.549999999999999" class="s">New VM</text>
+          </g>
+        </svg>
+        <div id="strip" aria-live="polite">
+          <div class="top-row">
+            <strong>default</strong><span class="st"><i class="d d-running"></i><span>Running</span></span
+            ><button data-a="stop">Stop</button>
+          </div>
+          <pre><span>$ limactl start default --tty=false --progress</span><span>INFO[0004] Waiting for the essential requirement 1 of 2: "ssh"</span><span>INFO[0009] READY. Run `limactl shell default` to open the shell.</span></pre>
+        </div>
+        <div class="win" id="w" role="region" aria-label="LimaDeck demo">
+          <aside>
+            <div class="tl"><button data-a="close" aria-label="Close the window" title="Close the window"></button><b></b><b></b></div>
+            <div class="inst">Instances<button data-a="new" aria-label="New VM" title="New VM">+</button></div>
+            <button class="row sel" data-a="row:default"><i class="d d-running"></i><em>default</em><small>Running</small></button
+            ><button class="row" data-a="row:docker"><i class="d d-running"></i><em>docker</em><small>Running</small></button
+            ><button class="row" data-a="row:web"><i class="d d-stopped"></i><em>web</em><small>Stopped</small></button
+            ><button class="row" data-a="row:debian"><i class="d d-stopped"></i><em>debian</em><small>Stopped</small></button
+            ><button class="row" data-a="row:k3s"><i class="d d-stopped"></i><em>k3s</em><small>Stopped</small></button>
+            <div class="ver">limactl 2.3.0</div>
+          </aside>
+          <main>
+            <header>
+              <strong>default</strong><span class="st"><i class="d d-running"></i><span>Running</span></span>
+              <div class="bt">
+                <button type="button" class="b p" data-a="shell">Open shell</button
+                ><button type="button" class="b" data-a="stop">Stop</button><button type="button" class="b" data-a="edit">Edit</button>
+              </div>
+            </header>
+            <div class="cv">
+              <div class="two">
+                <div class="sec">
+                  <h6>General</h6>
+                  <div class="box">
+                    <div><span>Directory</span><code>~/.lima/default</code></div>
+                    <div><span>VM type</span><code>vz</code></div>
+                    <div><span>SSH</span><code>127.0.0.1:60022</code></div>
+                  </div>
+                </div>
+                <div class="sec">
+                  <h6>Resources</h6>
+                  <div class="box">
+                    <div><span>CPUs</span><code>4</code></div>
+                    <div><span>Memory</span><code>4 GiB</code></div>
+                    <div><span>Disk</span><code>100 GiB</code></div>
+                  </div>
+                </div>
+              </div>
+              <div class="sec">
+                <h6>Mounts</h6>
+                <div class="box">
+                  <div><span class="muted">No host folders are mounted.</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="out">
+              <p class="">Started in 9 s</p>
+              <pre>$ limactl start default --tty=false --progress
+INFO[0001] Using the existing instance "default"
+INFO[0002] Starting the instance "default" with VM driver "vz"
+INFO[0004] Waiting for the essential requirement 1 of 2: "ssh"
+<u>INFO[0009] READY. Run `limactl shell default` to open the shell.</u></pre>
+            </div>
+          </main>
+        </div>
+        <div id="tray"></div>
+        <div class="side" id="side" aria-live="polite">
+          <h3>Press a segment<br />to start a VM.</h3>
+          <p>Then edit it, open a shell, or close the window and see what stays lit.</p>
+        </div>
+      </div>
+    </div>
+    <main>
+      <section class="feature" id="create">
+        <div class="text">
+          <h2>limactl create</h2>
+          <h3>Bring your own YAML</h3>
+          <p>Keep a VM’s setup in a file next to your code. Pick it in LimaDeck, and you get the image, packages and ports it describes.</p>
+          <button type="button" class="trybtn" data-a="yaml">Create a VM from dev.yaml</button>
+        </div>
+        <div class="stage yamlst">
+          <figure class="file" id="dev-yaml">
+            <figcaption>dev.yaml</figcaption>
+            <pre><b>base</b>: template:ubuntu-lts
+
+<b>provision</b>:
+- <b>mode</b>: system
+  <b>script</b>: |
+    #!/bin/sh
+    apt-get update
+    apt-get install -y nodejs npm
+
+<b>portForwards</b>:
+- <b>guestPort</b>: 3000
+  <b>hostPort</b>: 3000</pre>
+          </figure>
+          <div class="nv" role="img" aria-label="LimaDeck’s New VM dialog with dev.yaml chosen">
+            <aside>
+              <span>debian</span><span>fedora</span><span>alpine</span><span class="on">dev.yaml</span
+              ><span class="pick">Use a YAML file…</span>
+            </aside>
+            <div>
+              <h5>New VM</h5>
+              <div class="box">
+                <div><span>Name</span><code>dev</code></div>
+                <div><span>CPUs</span><code>4</code></div>
+                <div><span>Memory (GiB)</span><code>4</code></div>
+                <div><span>Disk (GiB)</span><code>100</code></div>
+              </div>
+              <div class="sec">
+                <h6>Mounts</h6>
+                <div class="box">
+                  <div><span class="muted">No host folders are mounted.</span></div>
+                </div>
+              </div>
+              <div class="foot"><span class="b">Cancel</span><span class="b p">Create VM</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="tp">
+        <div class="text">
+          <h3>Or start from a Lima template</h3>
+          <p>They come from limactl, so new ones show up with your next Lima upgrade.</p>
+        </div>
+        <div class="stks">
+          <div class="stk" style="--bg: #2e6f1e; --fg: #fff; transform: rotate(-7deg)"><b>Ubuntu</b><span>template:ubuntu</span></div>
+          <div class="stk" style="--bg: #b9e548; --fg: #17330b; transform: rotate(5deg)"><b>Fedora</b><span>template:fedora</span></div>
+          <div class="stk" style="--bg: #ffe45c; --fg: #17330b; transform: rotate(-4deg)"><b>Alpine</b><span>template:alpine</span></div>
+          <div class="stk" style="--bg: #17330b; --fg: #b9e548; transform: rotate(8deg)"><b>Docker</b><span>template:docker</span></div>
+        </div>
+      </section>
+      <section class="feature" id="edit">
+        <div class="text">
+          <h2>limactl edit --set</h2>
+          <h3>Nobody remembers this syntax</h3>
+          <p>Fill in the form instead, and read the exact command before it runs.</p>
+        </div>
+        <div class="stage">
+          <div class="win" role="img" aria-label="LimaDeck window">
+            <aside>
+              <div class="tl"><b></b><b></b><b></b></div>
+              <div class="inst">Instances<span>+</span></div>
+              <div class="row sel" data-vm="default"><i class="d d-running"></i><em>default</em><small>Running</small></div>
+              <div class="row" data-vm="docker"><i class="d d-running"></i><em>docker</em><small>Running</small></div>
+              <div class="row" data-vm="fedora"><i class="d d-stopped"></i><em>fedora</em><small>Stopped</small></div>
+              <div class="row" data-vm="alpine"><i class="d d-stopped"></i><em>alpine</em><small>Stopped</small></div>
+              <div class="row" data-vm="ubuntu-lts"><i class="d d-stopped"></i><em>ubuntu-lts</em><small>Stopped</small></div>
+              <div class="row" data-vm="k3s"><i class="d d-stopped"></i><em>k3s</em><small>Stopped</small></div>
+              <div class="ver">limactl 2.3.0</div>
+            </aside>
+            <main>
+              <header>
+                <strong>Edit default</strong><span class="st"><i class="d d-running"></i><span>Running</span></span>
+                <div class="bt"><span class="b">Cancel</span><span class="b p">Save and restart</span></div>
+              </header>
+              <div class="cv">
+                <div class="two">
+                  <div class="sec">
+                    <h6>Resources</h6>
+                    <div class="box">
+                      <div>
+                        <span>CPUs <q>was 4</q></span
+                        ><code class="in">6</code>
+                      </div>
+                      <div>
+                        <span>Memory (GiB) <q>was 4</q></span
+                        ><code class="in">8</code>
+                      </div>
+                      <div><span>Disk (GiB)</span><code class="in n">100</code></div>
+                    </div>
+                  </div>
+                  <div class="sec">
+                    <h6>Mounts</h6>
+                    <div class="box">
+                      <div><span>~/code/api</span><code>Writable</code></div>
+                      <div><span>~/notes</span><code>Read-only</code></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="sec">
+                  <h6>Will run</h6>
+                  <div class="box cmd">limactl edit default --set '.cpus = 6 | .memory = "8GiB"'</div>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </section>
+      <section class="feature" id="shell">
+        <div class="text">
+          <h2>limactl shell</h2>
+          <h3>Every VM keeps its own shell</h3>
+          <p>
+            Open one in the window and switch between VMs without losing your place. Prefer Terminal, iTerm or Ghostty? Pick it in Settings.
+          </p>
+        </div>
+        <div class="stage">
+          <div class="win" role="img" aria-label="LimaDeck window">
+            <aside>
+              <div class="tl"><b></b><b></b><b></b></div>
+              <div class="inst">Instances<span>+</span></div>
+              <div class="row" data-vm="default">
+                <i class="d d-running"></i><em>default</em
+                ><svg
+                  class="ti"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#5b5b63"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="m7 9 3 3-3 3M13 15h4" /></svg
+                ><small>Running</small>
+              </div>
+              <div class="row sel" data-vm="docker">
+                <i class="d d-running"></i><em>docker</em
+                ><svg
+                  class="ti"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#5b5b63"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <path d="m7 9 3 3-3 3M13 15h4" /></svg
+                ><small>Running</small>
+              </div>
+              <div class="row" data-vm="fedora"><i class="d d-stopped"></i><em>fedora</em><small>Stopped</small></div>
+              <div class="row" data-vm="alpine"><i class="d d-stopped"></i><em>alpine</em><small>Stopped</small></div>
+              <div class="row" data-vm="ubuntu-lts"><i class="d d-stopped"></i><em>ubuntu-lts</em><small>Stopped</small></div>
+              <div class="row" data-vm="k3s"><i class="d d-stopped"></i><em>k3s</em><small>Stopped</small></div>
+              <div class="ver">limactl 2.3.0</div>
+            </aside>
+            <main>
+              <header>
+                <strong>docker</strong><span class="st"><i class="d d-running"></i><span>Running</span></span>
+                <div class="bt"><span class="b">Details</span><span class="b">End session</span></div>
+              </header>
+              <div class="cv">
+                <pre class="term"><s>me@lima-docker</s>:~$ docker run -d -p 8080:80 nginx
+7c1e0b5f3a92
+<s>me@lima-docker</s>:~$ curl -I localhost:8080
+HTTP/1.1 200 OK
+Server: nginx
+<s>me@lima-docker</s>:~$ </pre>
+              </div>
+            </main>
+          </div>
+        </div>
+      </section>
+      <section class="feature" id="broken">
+        <div class="text">
+          <h2>limactl validate</h2>
+          <h3>When a VM breaks, see why</h3>
+          <p>LimaDeck shows Lima’s own error. Fix the YAML right there, and nothing is saved until limactl accepts it.</p>
+        </div>
+        <div class="stage brk">
+          <div class="win bw" role="img" aria-label="LimaDeck window">
+            <aside>
+              <div class="tl"><b></b><b></b><b></b></div>
+              <div class="inst">Instances<span>+</span></div>
+              <div class="row" data-vm="default"><i class="d d-running"></i><em>default</em><small>Running</small></div>
+              <div class="row" data-vm="docker"><i class="d d-running"></i><em>docker</em><small>Running</small></div>
+              <div class="row sel" data-vm="fedora"><i class="d d-broken"></i><em>fedora</em><small>Broken</small></div>
+              <div class="row" data-vm="alpine"><i class="d d-stopped"></i><em>alpine</em><small>Stopped</small></div>
+              <div class="row" data-vm="ubuntu-lts"><i class="d d-stopped"></i><em>ubuntu-lts</em><small>Stopped</small></div>
+              <div class="row" data-vm="k3s"><i class="d d-stopped"></i><em>k3s</em><small>Stopped</small></div>
+              <div class="ver">limactl 2.3.0</div>
+            </aside>
+            <main>
+              <header>
+                <strong>fedora</strong><span class="st"><i class="d d-broken"></i><span>Broken</span></span>
+                <div class="bt"><span class="b p">Edit YAML</span><span class="b">Try start</span></div>
+              </header>
+              <div class="cv">
+                <div class="warn">
+                  <strong>Lima can’t load this instance</strong>
+                  <p>
+                    The instance directory exists, but its configuration doesn’t load. Fix the YAML to bring it back, or delete the
+                    instance.
+                  </p>
+                  <code>field `mounts[1].location` must be an absolute path, got "code/api"</code>
+                </div>
+              </div>
+            </main>
+          </div>
+          <figure class="file fix">
+            <figcaption>lima.yaml</figcaption>
+            <pre><b>mounts</b>:
+- <b>location</b>: "~"
+<del>- location: "code/api"</del><ins>- location: "~/code/api"</ins>  <b>writable</b>: true</pre>
+            <div>limactl validate: OK</div>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <section class="install" id="install">
+      <div class="in">
+        <svg width="200" height="200" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="14.6" fill="#fff" stroke="#2e6f1e" stroke-width="1.8" />
+          <path
+            d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+            transform="rotate(0 16 16)"
+            fill="#7CCB1F"
+            stroke="#7CCB1F"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+            transform="rotate(60 16 16)"
+            fill="#7CCB1F"
+            stroke="#7CCB1F"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+            transform="rotate(120 16 16)"
+            fill="#7CCB1F"
+            stroke="#7CCB1F"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+            transform="rotate(180 16 16)"
+            fill="#7CCB1F"
+            stroke="#7CCB1F"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+            transform="rotate(240 16 16)"
+            fill="#7CCB1F"
+            stroke="#7CCB1F"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M16 12.8L12.27 6.29A10.4 10.4 0 0 1 19.73 6.29Z"
+            transform="rotate(300 16 16)"
+            fill="#7CCB1F"
+            stroke="#7CCB1F"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <div>
+          <h2>Install LimaDeck</h2>
+          <pre>
+brew install lima
+brew install --cask abogoyavlensky/tap/limadeck</pre>
+          <p>
+            Or <a href="https://github.com/abogoyavlensky/limadeck/releases/latest">download the DMG</a> from GitHub. Needs Apple silicon,
+            macOS 13 and Lima 2.0.
+          </p>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <span>LimaDeck is an independent project and isn’t part of Lima.</span><a href="https://github.com/abogoyavlensky/limadeck">Source</a
+      ><a href="https://github.com/abogoyavlensky/limadeck/releases">Releases</a><a href="https://lima-vm.io">Lima</a>
+    </footer>
+  </body>
+</html>

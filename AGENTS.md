@@ -7,6 +7,9 @@ frontend in `src/`.
 
 - Plan, settled decisions and product rules: `docs/ROADMAP.md`. Why: `docs/VISION.md`.
 - Design: direction C in `docs/design/C-*.dc.html` (tokens in `src/index.css`).
+- Landing page: `landing/` (plain HTML, CSS and JS, no build). Its demo copies
+  the app's wording, so a change to the New VM, Edit or menu bar text belongs
+  there too. It is not published yet.
 - Releasing: `docs/RELEASE.md`. Lessons from earlier runs: `docs/KNOWLEDGE.md`.
 
 ## Commands
