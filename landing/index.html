@@ -213,13 +213,22 @@ INFO[0004] Waiting for the essential requirement 1 of 2: "ssh"
         <div class="text">
           <h2>limactl create</h2>
           <h3>Bring your own YAML</h3>
-          <p>Keep a VM’s setup in a file next to your code. Pick it in LimaDeck, and you get the image, packages and ports it describes.</p>
+          <p>
+            Keep a VM’s setup in a file next to your code. Pick it in LimaDeck and you get the VM it describes. Change a value in the form,
+            and only that change is sent.
+          </p>
           <button type="button" class="trybtn" data-a="yaml">Create a VM from dev.yaml</button>
         </div>
         <div class="stage yamlst">
           <figure class="file" id="dev-yaml">
             <figcaption>dev.yaml</figcaption>
-            <pre><b>base</b>: template:ubuntu-lts
+            <pre><b>base</b>: template:_images/ubuntu-lts
+<b>cpus</b>: 6
+<b>memory</b>: 8GiB
+
+<b>mounts</b>:
+- <b>location</b>: ~/code/api
+  <b>writable</b>: true
 
 <b>provision</b>:
 - <b>mode</b>: system
@@ -239,16 +248,17 @@ INFO[0004] Waiting for the essential requirement 1 of 2: "ssh"
             </aside>
             <div>
               <h5>New VM</h5>
+              <p>These values come from the file. Lima gets only what you change here.</p>
               <div class="box">
                 <div><span>Name</span><code>dev</code></div>
-                <div><span>CPUs</span><code>4</code></div>
-                <div><span>Memory (GiB)</span><code>4</code></div>
+                <div><span>CPUs</span><code>6</code></div>
+                <div><span>Memory (GiB)</span><code>8</code></div>
                 <div><span>Disk (GiB)</span><code>100</code></div>
               </div>
               <div class="sec">
                 <h6>Mounts</h6>
                 <div class="box">
-                  <div><span class="muted">No host folders are mounted.</span></div>
+                  <div><span>~/code/api</span><code>writable</code></div>
                 </div>
               </div>
               <div class="foot"><span class="b">Cancel</span><span class="b p">Create VM</span></div>

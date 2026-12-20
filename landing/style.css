@@ -952,7 +952,7 @@ h1 {
 }
 .yamlst {
   position: relative;
-  height: 590px;
+  height: 624px;
 }
 .yamlst .file {
   position: absolute;
@@ -964,7 +964,7 @@ h1 {
 .nv {
   position: absolute;
   right: 56px;
-  top: 118px;
+  top: 152px;
   width: 478px;
   height: 428px;
   display: grid;
@@ -1010,6 +1010,12 @@ h1 {
 .nv h5 {
   margin: 0;
   font-size: 15px;
+}
+.nv p {
+  margin: -8px 0 0;
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.75;
 }
 .nv .foot {
   margin: auto -16px 0;
