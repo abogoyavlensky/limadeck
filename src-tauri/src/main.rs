@@ -100,6 +100,7 @@ fn main() {
             commands::snapshot,
             commands::recheck_lima,
             commands::list_templates,
+            commands::file_fields,
             commands::start,
             commands::stop,
             commands::restart,

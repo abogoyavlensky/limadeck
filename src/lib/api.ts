@@ -40,11 +40,21 @@ function getBackend(): Promise<Backend> {
 
 const call = async <T>(cmd: string, args?: Record<string, unknown>) => (await getBackend()).invoke<T>(cmd, args);
 
+/** A YAML file from the native file dialog, or null. A browser has no such
+    dialog: there the fake backend picks. */
+export async function pickYamlFile(): Promise<string | null> {
+  if (!inTauri) return call<string | null>("pick_yaml_file");
+  const { open } = await import("@tauri-apps/plugin-dialog");
+  const picked = await open({ multiple: false, title: "Choose a Lima YAML file", filters: [{ name: "Lima YAML", extensions: ["yaml", "yml"] }] });
+  return typeof picked === "string" ? picked : null;
+}
+
 export const api = {
   appInfo: () => call<AppInfo>("app_info"),
   snapshot: () => call<Snapshot>("snapshot"),
   recheckLima: () => call<Snapshot>("recheck_lima"),
   listTemplates: () => call<string[]>("list_templates"),
+  fileFields: (path: string) => call<Fields>("file_fields", { path }),
   start: (name: string) => call<void>("start", { name }),
   stop: (name: string, force = false) => call<void>("stop", { name, force }),
   restart: (name: string) => call<void>("restart", { name }),

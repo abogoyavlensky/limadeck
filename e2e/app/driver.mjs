@@ -70,6 +70,20 @@ export async function waitTerminal(driver, name, re, timeout = 10_000) {
   }
 }
 
+/**
+ * Answers the app's next native file dialogs with `path`. WebDriver can't drive
+ * the dialog itself; every other call still goes to the real backend.
+ */
+export const answerFileDialog = (driver, path) =>
+  driver.executeScript(
+    `const real = (window.__realFetch ??= window.fetch);
+     window.fetch = (url, init) =>
+       decodeURIComponent(String(url)).endsWith("plugin:dialog|open")
+         ? Promise.resolve(new Response(JSON.stringify(arguments[0]), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } }))
+         : real.call(window, url, init);`,
+    path,
+  );
+
 export async function click(driver, locator, timeout = 10_000) {
   const el = await waitFor(driver, locator, timeout);
   await driver.wait(until.elementIsEnabled(el), timeout);

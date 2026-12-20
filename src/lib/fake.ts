@@ -89,9 +89,52 @@ function checkFields(f: Fields, minDisk: number | null): FieldError[] {
     if (!loc) errors.push({ field: `mounts.${i}`, message: "Enter a folder." });
     else if (!(loc.startsWith("/") || loc === "~" || loc.startsWith("~/")))
       errors.push({ field: `mounts.${i}`, message: "Use an absolute path or one starting with ~." });
+    else if (f.mounts.slice(0, i).some((o) => o.location.trim() === loc)) errors.push({ field: `mounts.${i}`, message: "This folder is already mounted." });
   });
   return errors;
 }
+
+/** The `--set` expression for what differs, as core::edit::expression builds it. */
+function changes(before: Fields, after: Fields): string | null {
+  const parts: string[] = [];
+  if (after.cpus !== before.cpus) parts.push(`.cpus = ${after.cpus}`);
+  if (after.memoryGib !== before.memoryGib) parts.push(`.memory = "${after.memoryGib}GiB"`);
+  if (after.diskGib !== before.diskGib) parts.push(`.disk = "${after.diskGib}GiB"`);
+  if (JSON.stringify(after.mounts) !== JSON.stringify(before.mounts)) parts.push(`.mounts = ${JSON.stringify(after.mounts)}`);
+  return parts.length ? parts.join(" | ") : null;
+}
+
+const fieldsOf = (i: Instance): Fields => ({
+  cpus: i.cpus,
+  memoryGib: i.memory / GIB,
+  diskGib: i.disk / GIB,
+  mounts: i.mounts.map((m) => ({ location: m.location, writable: m.writable })),
+});
+
+/** As create_args in commands.rs: a template gets every field, a file only the changes. */
+function createCommand(r: CreateRequest): string {
+  const f = r.fields;
+  const set = r.fileFields
+    ? changes(r.fileFields, f)
+    : `.cpus = ${f.cpus} | .memory = "${f.memoryGib}GiB" | .disk = "${f.diskGib}GiB" | .mounts = ${JSON.stringify(f.mounts)}`;
+  return `limactl create --tty=false --name ${r.name.trim()} ${set ? `--set '${set}' ` : ""}${r.template}`;
+}
+
+/** YAML files to create from: what Lima resolves them to, or its error. */
+const yamlFiles: Record<string, Fields | string> = {
+  [`${home}/code/app/dev.yaml`]: {
+    cpus: 2,
+    memoryGib: 8,
+    diskGib: 40,
+    mounts: [
+      { location: `${home}/code/app`, writable: true },
+      { location: home, writable: false },
+    ],
+  },
+  // Lima accepts less memory than the form lets a user enter.
+  [`${home}/tiny.yaml`]: { cpus: 1, memoryGib: 0.3, diskGib: 3, mounts: [] },
+  [`${home}/broken.yaml`]: `failed to unmarshal YAML (${home}/broken.yaml): [3:1] sequence end token ']' not found`,
+};
 
 export function fakeBackend(): Backend {
   const params = new URLSearchParams(window.location.search);
@@ -111,6 +154,10 @@ export function fakeBackend(): Backend {
     return v > 0 ? v : fallback;
   };
   let zoom = saved("zoom", 1.25);
+  // What the file dialog returns, and the file reads a test is holding back.
+  let picked: string | null = Object.keys(yamlFiles)[0];
+  let holdReads = false;
+  const heldReads: Record<string, () => void> = {};
   let sidebarWidth = saved("sidebarWidth", 232);
   const limaState = (params.get("lima") as Snapshot["lima"]["state"]) ?? "ok";
   let lima: Snapshot["lima"] = {
@@ -244,6 +291,15 @@ export function fakeBackend(): Backend {
       return snap();
     },
     list_templates: () => ["alpine", "debian", "default", "docker", "fedora", "ubuntu", "ubuntu-lts", "k3s", "podman"],
+    // Stands in for the native file dialog; not a backend command.
+    pick_yaml_file: () => picked,
+    file_fields: async ({ path }) => {
+      const p = path as string;
+      if (holdReads) await new Promise<void>((r) => (heldReads[p] = r));
+      const f = yamlFiles[p] ?? `open ${p}: no such file or directory`;
+      if (typeof f === "string") throw f;
+      return structuredClone(f);
+    },
     start: ({ name }) => {
       const n = name as string;
       find(n);
@@ -290,21 +346,29 @@ export function fakeBackend(): Backend {
     },
     check_create_form: ({ req }) => {
       const r = req as CreateRequest;
-      const errors = checkFields(r.fields, null);
+      let errors = checkFields(r.fields, null);
+      const file = r.fileFields;
+      if (file) {
+        const same = (f: string) => {
+          const key = f.startsWith("mounts") ? "mounts" : (f as keyof Fields);
+          return JSON.stringify(file[key]) === JSON.stringify(r.fields[key]);
+        };
+        errors = errors.filter((e) => !same(e.field));
+      } else if (!r.template.startsWith("template:")) errors.unshift({ field: "template", message: "The YAML file has not been read yet." });
       const name = r.name.trim();
       if (!name) errors.unshift({ field: "name", message: "Enter a name." });
       else if (!/^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$/.test(name))
         errors.unshift({ field: "name", message: "Use letters, digits, and single '-', '_' or '.' between them." });
       else if (instances.some((i) => i.name === name))
         errors.unshift({ field: "name", message: `An instance named ${name} already exists.` });
-      return { errors, command: `limactl create --tty=false --name ${name} --set '.cpus = ${r.fields.cpus} | …' ${r.template}` };
+      return { errors, command: createCommand(r) };
     },
     create: ({ req }) => {
       const r = req as CreateRequest;
       const name = r.name.trim();
       const lines = [`INFO[%t] Attempting to download the image`, `INFO[%t] Downloaded the image`, `INFO[%t] Run \`limactl start ${name}\` to start the instance.`];
       if (r.startAfter) lines.push(`$ limactl start ${name} --tty=false --progress`, ...startLines(name));
-      return job(name, "create", `limactl create --tty=false --name ${name} ${r.template}`, lines, () => {
+      return job(name, "create", createCommand(r), lines, () => {
         instances = [
           ...instances,
           inst(name, r.startAfter ? "Running" : "Stopped", {
@@ -319,27 +383,14 @@ export function fakeBackend(): Backend {
         return null;
       });
     },
-    edit_fields: ({ name }) => {
-      const i = find(name as string);
-      return {
-        cpus: i.cpus,
-        memoryGib: i.memory / GIB,
-        diskGib: i.disk / GIB,
-        mounts: i.mounts.map((m) => ({ location: m.location, writable: m.writable })),
-      };
-    },
+    edit_fields: ({ name }) => fieldsOf(find(name as string)),
     check_edit_form: ({ name, fields }) => {
       const i = find(name as string);
       const f = fields as Fields;
-      const parts: string[] = [];
-      if (f.cpus !== i.cpus) parts.push(`.cpus = ${f.cpus}`);
-      if (f.memoryGib * GIB !== i.memory) parts.push(`.memory = "${f.memoryGib}GiB"`);
-      if (f.diskGib * GIB !== i.disk) parts.push(`.disk = "${f.diskGib}GiB"`);
-      const mountsBefore = JSON.stringify(i.mounts.map((m) => ({ location: m.location, writable: m.writable })));
-      if (JSON.stringify(f.mounts) !== mountsBefore) parts.push(`.mounts = ${JSON.stringify(f.mounts)}`);
+      const set = changes(fieldsOf(i), f);
       return {
         errors: checkFields(f, i.disk / GIB),
-        command: parts.length ? `limactl edit ${name} --tty=false --set '${parts.join(" | ")}'` : null,
+        command: set ? `limactl edit ${name} --tty=false --set '${set}'` : null,
       };
     },
     save_edit: ({ name, fields, start }) => {
@@ -494,6 +545,18 @@ export function fakeBackend(): Backend {
       held = false;
       release?.();
       release = null;
+    },
+    /** What the file dialog returns next; null is Cancel. */
+    pick(path: string | null) {
+      picked = path;
+    },
+    /** Hold reads of YAML files; `releaseRead(path)` answers one. */
+    holdReads(on: boolean) {
+      holdReads = on;
+    },
+    releaseRead(path: string) {
+      heldReads[path]?.();
+      delete heldReads[path];
     },
     /** An action from the menu bar (Origin::Menu in the backend). */
     menuAction(name: string, action: "start" | "stop" | "restart") {

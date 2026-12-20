@@ -50,7 +50,9 @@ when you click Update.
   the instance as it runs. The output stays there after it finishes, a failure
   opens it with the host agent's log, and a stop that hangs offers Force stop.
 - **Create** from a Lima template (or your own YAML file) with name, CPUs,
-  memory, disk and mounts. A new VM mounts no host folders unless you add one.
+  memory, disk and mounts. A VM from a template mounts no host folders unless
+  you add one. Your own file fills the form, mounts included, and only what you
+  change there is sent.
 - **Edit** CPUs, memory, disk and mounts with a form that shows the exact
   `limactl edit --set` it runs, or edit the whole `lima.yaml`, checked by
   `limactl validate` before it is saved. Saving a running VM restarts it;

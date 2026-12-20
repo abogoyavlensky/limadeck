@@ -91,7 +91,8 @@
   function create(name, tpl) {
     const v = vm(name, "Stopped"),
       yaml = tpl === "yaml";
-    v.yaml = yaml;
+    // What dev.yaml asks for.
+    if (yaml) Object.assign(v, { yaml, cpus: 6, mem: 8 });
     vms.push(v);
     S.sel = name;
     S.view = "details";
@@ -101,7 +102,7 @@
         [
           "Creating",
           [
-            `$ limactl create --tty=false --name ${name} --set '.cpus = 4 | …' ${yaml ? PATH : `template:${tpl}`}`,
+            `$ limactl create --tty=false --name ${name} ${yaml ? PATH : `--set '.cpus = 4 | …' template:${tpl}`}`,
             "INFO[0001] Attempting to download the image",
             "INFO[0006] Downloaded the image",
           ],
@@ -122,11 +123,12 @@
     );
   }
   const PATH = "~/code/api/dev.yaml";
-  const chips = (v) => (v.yaml ? ["which node", "nproc", "ls /Users"] : ["uname -a", "nproc", "ls /Users"]);
+  const chips = (v) => (v.yaml ? ["which node", "nproc", "ls /Users/me/code/api"] : ["uname -a", "nproc", "ls /Users"]);
   const out = {
     "which node": () => "/usr/bin/node",
     "uname -a": (v) => `Linux lima-${v.name} 6.12.0 #1 SMP aarch64 GNU/Linux`,
     nproc: (v) => String(v.cpus),
+    "ls /Users/me/code/api": () => "dev.yaml  package.json  server.js",
     "ls /Users": () => "ls: cannot access '/Users': No such file or directory",
   };
   const ps = (v) => `<s>me@lima-${v.name}</s>:~$ `;
@@ -164,6 +166,7 @@
   /* ---- the window ---- */
   const box = (t, rows) => `<div class="sec"><h6>${t}</h6><div class="box">${rows.map((r) => `<div>${r}</div>`).join("")}</div></div>`;
   const kv = (a, b) => `<span>${a}</span><code>${b}</code>`;
+  const MOUNT = kv("~/code/api", "writable"); // dev.yaml's
   const stat = (v) =>
     `<span class="st ${busy(v) ? "busy" : ""}">${busy(v) ? '<i class="spin"></i>' : dot(v.status)}<span>${v.status}${busy(v) ? "…" : ""}</span></span>`;
   function main(v) {
@@ -182,7 +185,7 @@
         .join("")}</div></div>`;
     const on = v.status === "Running",
       b = busy(v);
-    return `<header><strong>${v.name}</strong>${stat(v)}<div class="bt">${on ? btn("shell", "Open shell", "p") + btn("stop", "Stop") : btn("start", "Start", "p", b)}${btn("edit", "Edit", "", b)}</div></header><div class="cv"><div class="two">${box("General", [kv("Directory", `~/.lima/${v.name}`), kv("VM type", "vz"), kv("SSH", on ? "127.0.0.1:60022" : "–")])}${box("Resources", [kv("CPUs", v.cpus), kv("Memory", `${v.mem} GiB`), kv("Disk", "100 GiB")])}</div>${v.yaml ? `<div class="two">${box("Port forwards", [kv("guest :3000", "127.0.0.1:3000")])}${box("Mounts", ['<span class="muted">None</span>'])}</div>` : box("Mounts", ['<span class="muted">No host folders are mounted.</span>'])}</div>${v.log ? `<div class="out"><p class="${b ? "busy" : ""}">${v.title}</p><pre>${v.log.map((l) => (l.includes("READY") ? `<u>${esc(l)}</u>` : esc(l))).join("\n")}</pre></div>` : ""}`;
+    return `<header><strong>${v.name}</strong>${stat(v)}<div class="bt">${on ? btn("shell", "Open shell", "p") + btn("stop", "Stop") : btn("start", "Start", "p", b)}${btn("edit", "Edit", "", b)}</div></header><div class="cv"><div class="two">${box("General", [kv("Directory", `~/.lima/${v.name}`), kv("VM type", "vz"), kv("SSH", on ? "127.0.0.1:60022" : "–")])}${box("Resources", [kv("CPUs", v.cpus), kv("Memory", `${v.mem} GiB`), kv("Disk", "100 GiB")])}</div>${v.yaml ? `<div class="two">${box("Port forwards", [kv("guest :3000", "127.0.0.1:3000")])}${box("Mounts", [MOUNT])}</div>` : box("Mounts", ['<span class="muted">No host folders are mounted.</span>'])}</div>${v.log ? `<div class="out"><p class="${b ? "busy" : ""}">${v.title}</p><pre>${v.log.map((l) => (l.includes("READY") ? `<u>${esc(l)}</u>` : esc(l))).join("\n")}</pre></div>` : ""}`;
   }
   const TPL = [
     ["ubuntu", "Ubuntu"],
@@ -205,7 +208,7 @@
       return `<div class="dlg"><form><h5>This lime is full</h5><div>The one on this page has six segments. In the app you can have as many VMs as you like.</div><div class="bt">${btn("close-dlg", "OK", "p")}</div></form></div>`;
     const d = S.dlg,
       e = nameError(d.name);
-    return `<div class="dlg"><form role="dialog" aria-label="New VM"><h5>New VM</h5><div class="seg3">${TPL.map(([k, l]) => `<button type="button" data-a="tpl:${k}" aria-pressed="${d.tpl === k}">${l}</button>`).join("")}</div><button type="button" class="use" data-a="tpl:yaml" aria-pressed="${d.tpl === "yaml"}">${d.tpl === "yaml" ? PATH : "Use a YAML file…"}</button><label>Name<input id="nm" value="${esc(d.name).replace(/"/g, "&quot;")}" autocomplete="off" spellcheck="false" aria-describedby="er"></label><div class="er" id="er">${e}</div>${box("Mounts", ['<span class="muted">No host folders are mounted.</span>'])}<div class="bt">${btn("close-dlg", "Cancel")}<button type="button" class="b p" id="mk" data-a="mk" ${e ? "disabled" : ""}>Create VM</button></div></form></div>`;
+    return `<div class="dlg"><form role="dialog" aria-label="New VM"><h5>New VM</h5><div class="seg3">${TPL.map(([k, l]) => `<button type="button" data-a="tpl:${k}" aria-pressed="${d.tpl === k}">${l}</button>`).join("")}</div><button type="button" class="use" data-a="tpl:yaml" aria-pressed="${d.tpl === "yaml"}">${d.tpl === "yaml" ? PATH : "Use a YAML file…"}</button><label>Name<input id="nm" value="${esc(d.name).replace(/"/g, "&quot;")}" autocomplete="off" spellcheck="false" aria-describedby="er"></label><div class="er" id="er">${e}</div>${d.tpl === "yaml" ? box("From the file", [kv("CPUs", 6), kv("Memory", "8 GiB"), MOUNT]) : box("Mounts", ['<span class="muted">No host folders are mounted.</span>'])}<div class="bt">${btn("close-dlg", "Cancel")}<button type="button" class="b p" id="mk" data-a="mk" ${e ? "disabled" : ""}>Create VM</button></div></form></div>`;
   }
   const w = $("#w"),
     tray = $("#tray"),
@@ -264,7 +267,7 @@
     }
     const t =
       yv && cur().status === "Running"
-        ? ["Your file is now a VM.", "Node is installed and port 3000 is forwarded. Open a shell and check.", ""]
+        ? ["Your file is now a VM.", "Node is installed, your code is mounted and port 3000 is forwarded. Open a shell and check.", ""]
         : S.app === "open"
           ? ["Press a segment<br>to start a VM.", "Then edit it, open a shell, or close the window and see what stays lit.", ""]
           : S.app === "tray"

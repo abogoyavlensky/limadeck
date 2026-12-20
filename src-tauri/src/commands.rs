@@ -123,6 +123,13 @@ pub async fn list_templates(app: AppHandle) -> Res<Vec<String>> {
     lima::templates(&path.ok_or("Lima is not available.")?).await
 }
 
+/// The Create form's fields for the user's own YAML file.
+#[tauri::command]
+pub async fn file_fields(app: AppHandle, path: String) -> Res<Fields> {
+    let limactl = app.state::<AppState>().lima.read().unwrap().usable_path().map(String::from);
+    lima::file_fields(&limactl.ok_or("Lima is not available.")?, &path).await
+}
+
 #[tauri::command]
 pub fn start(app: AppHandle, name: String) -> Res<()> {
     start_job(&app, &name, Origin::Window)
@@ -154,6 +161,9 @@ pub struct CreateRequest {
     name: String,
     /// `template:NAME`, or a path to a YAML file.
     template: String,
+    /// What the YAML file asks for, as `file_fields` returned it; `None` for
+    /// a template.
+    file_fields: Option<Fields>,
     fields: Fields,
     start_after: bool,
 }
@@ -173,15 +183,23 @@ fn existing_names(app: &AppHandle) -> Vec<String> {
 fn check_create(app: &AppHandle, req: &CreateRequest) -> FormCheck {
     let existing = existing_names(app);
     let refs: Vec<&str> = existing.iter().map(String::as_str).collect();
-    let mut errors = edit::check(&req.fields, None);
+    let mut errors = edit::check_create(req.file_fields.as_ref(), &req.fields);
     if let Some(msg) = names::check_new_name(req.name.trim(), &refs) {
         errors.insert(0, FieldError { field: "name".into(), message: msg });
     }
     if req.template.trim().is_empty() {
         errors.insert(0, FieldError { field: "template".into(), message: "Choose a template.".into() });
+    } else if !req.template.starts_with("template:") && req.file_fields.is_none() {
+        // Without the file's own values, the form's would silently replace them.
+        errors
+            .insert(0, FieldError { field: "template".into(), message: "The YAML file has not been read yet.".into() });
     }
-    let expr = edit::create_expression(&req.fields);
-    FormCheck { errors, command: Some(lc::display(&lc::create(req.name.trim(), &req.template, Some(&expr)))) }
+    FormCheck { errors, command: Some(lc::display(&create_args(req))) }
+}
+
+fn create_args(req: &CreateRequest) -> Vec<String> {
+    let expr = edit::create_expression(req.file_fields.as_ref(), &req.fields);
+    lc::create(req.name.trim(), &req.template, expr.as_deref())
 }
 
 #[tauri::command]
@@ -203,8 +221,7 @@ pub fn create(app: AppHandle, req: CreateRequest) -> Res<()> {
         return Err(e.message.clone());
     }
     let name = req.name.trim();
-    let expr = edit::create_expression(&req.fields);
-    let mut steps = vec![Step::Limactl(lc::create(name, &req.template, Some(&expr)))];
+    let mut steps = vec![Step::Limactl(create_args(&req))];
     if req.start_after {
         steps.push(Step::Limactl(lc::start(name)));
     }

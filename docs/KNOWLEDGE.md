@@ -15,6 +15,15 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   operations have been disabled"), so the YAML editor can't go through
   `limactl edit`; it validates with `limactl validate FILE` and writes
   `lima.yaml` itself.
+- `limactl template yq FILE EXPR` (2.0+) prints the file as Lima resolves it:
+  `base` merged in, defaults filled in, `~` expanded. Size strings stay as
+  written. `{{.Name}}` gets a made-up name, not the future VM's. The output includes
+  `$LIMA_HOME/_config/default.yaml` and `override.yaml`, which `--set` can't
+  undo.
+- Lima's sizes are always binary: `10GB`, `10G` and `10 gib` are all 10 GiB
+  (`core::sizes::parse`).
+- Most of Lima's templates mount `~` read-only, so `base: template:ubuntu-lts`
+  does too. `base: template:_images/ubuntu-lts` brings only the image.
 - Lima refuses to run as root and panics without a passwd entry for its uid:
   the dev container creates a user with the host uid.
 - x86_64 QEMU guests need UEFI firmware (`ovmf`), or the start fails with
@@ -97,6 +106,9 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
 - WebKitWebDriver's `getText()` leaves out spans with `overflow: hidden`
   (`truncate`), such as the detail rows' values. The e2e helpers read
   `innerText` through `executeScript` (`textOf` in `e2e/app/driver.mjs`).
+- WebDriver can't drive native file dialogs. Tauri's calls go through
+  `window.fetch`, so `answerFileDialog` in `e2e/app/driver.mjs` answers just
+  the dialog's call; `__TAURI_INTERNALS__.invoke` itself can't be replaced.
 - The fake backend's jobs take a few hundred ms; under CPU load a Playwright
   test can miss the in-progress state. Tests that look at a running job call
   `__fake.hold()` first and `__fake.release()` after.

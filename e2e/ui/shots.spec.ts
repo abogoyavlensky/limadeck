@@ -41,6 +41,9 @@ test("screens", async ({ page }) => {
   await page.getByRole("button", { name: "New VM" }).first().click();
   await page.waitForTimeout(300);
   await shot("create");
+  await page.getByRole("button", { name: "Use a YAML file…" }).click();
+  await page.waitForTimeout(300);
+  await shot("create-yaml");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Delete instance" }).click();
   await page.waitForTimeout(400);

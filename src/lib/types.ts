@@ -104,6 +104,8 @@ export interface FormCheck {
 export interface CreateRequest {
   name: string;
   template: string;
+  /** What the YAML file asks for (`fileFields`); null for a template. */
+  fileFields: Fields | null;
   fields: Fields;
   startAfter: boolean;
 }

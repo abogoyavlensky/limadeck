@@ -101,6 +101,14 @@ pub fn create(name: &str, template: &str, set: Option<&str>) -> Vec<String> {
     a
 }
 
+/// Prints, as one line of JSON, the form's fields as Lima resolves them for a
+/// YAML file: its `base` templates merged in, Lima's defaults filled in and
+/// `~` expanded. [`crate::edit::Fields::from_resolved`] reads it.
+pub fn resolve(file: &str) -> Vec<String> {
+    const FIELDS: &str = r#"{"cpus": .cpus, "memory": .memory, "disk": .disk, "mounts": [.mounts[] | {"location": .location, "writable": .writable}]} | @json"#;
+    args(&["template", "yq", file, FIELDS])
+}
+
 pub fn edit(name: &str, set: &str) -> Vec<String> {
     args(&["edit", name, "--tty=false", "--set", set])
 }

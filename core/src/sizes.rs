@@ -17,6 +17,25 @@ pub fn format_bytes(bytes: u64) -> String {
     }
 }
 
+/// Bytes in a size from a Lima YAML file, read the way Lima reads it: every
+/// unit is binary (`10GB`, `10G` and `10GiB` are the same), in any case, with
+/// an optional space, and a bare number is bytes.
+pub fn parse(size: &str) -> Option<u64> {
+    let size = size.trim();
+    let unit_at = size.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(size.len());
+    let (number, unit) = size.split_at(unit_at);
+    let power = match unit.trim_start().to_ascii_lowercase().as_str() {
+        "" | "b" => 0,
+        "k" | "kb" | "kib" => 1,
+        "m" | "mb" | "mib" => 2,
+        "g" | "gb" | "gib" => 3,
+        "t" | "tb" | "tib" => 4,
+        "p" | "pb" | "pib" => 5,
+        _ => return None,
+    };
+    Some((number.parse::<f64>().ok()? * 1024f64.powi(power)) as u64)
+}
+
 /// Whole GiB, rounded to the nearest, for form fields.
 pub fn bytes_to_gib(bytes: u64) -> f64 {
     let gib = bytes as f64 / GIB as f64;
@@ -39,6 +58,26 @@ mod tests {
         assert_eq!(format_bytes(GIB + GIB / 2), "1.5 GiB");
         assert_eq!(format_bytes(512 * 1024 * 1024), "512 MiB");
         assert_eq!(format_bytes(0), "0");
+    }
+
+    /// The sizes are what `limactl list` reported for VMs made with these strings.
+    #[test]
+    fn parses_sizes_as_lima_does() {
+        for (text, bytes) in [
+            ("4GiB", 4 * GIB),
+            ("1536MiB", 1_610_612_736),
+            ("1.5G", 1_610_612_736),
+            ("10GB", 10_737_418_240),
+            ("10 gib", 10_737_418_240),
+            ("3g", 3_221_225_472),
+            ("256MiB", 268_435_456),
+            ("1073741824", 1_073_741_824),
+        ] {
+            assert_eq!(parse(text), Some(bytes), "{text}");
+        }
+        for text in ["", "GiB", "lots", "4XB", "1.2.3G"] {
+            assert_eq!(parse(text), None, "{text}");
+        }
     }
 
     #[test]
