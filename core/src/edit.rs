@@ -85,13 +85,17 @@ impl Fields {
     }
 }
 
-fn mounts_json(mounts: &[MountField]) -> String {
+/// Trims stray spaces from typed paths, but never from one Lima already has
+/// (`known`): a folder's name may end in a space.
+fn mounts_json(mounts: &[MountField], known: &[MountField]) -> String {
     let items: Vec<String> = mounts
         .iter()
         .map(|m| {
+            let as_is = known.iter().any(|k| k.location == m.location);
+            let location = if as_is { m.location.as_str() } else { m.location.trim() };
             format!(
                 "{{\"location\":{},\"writable\":{}}}",
-                serde_json::to_string(m.location.trim()).expect("a string serialises"),
+                serde_json::to_string(location).expect("a string serialises"),
                 m.writable
             )
         })
@@ -113,7 +117,7 @@ pub fn expression(before: &Fields, after: &Fields) -> Option<String> {
         parts.push(format!(".disk = \"{}\"", sizes::gib_string(after.disk_gib)));
     }
     if before.mounts != after.mounts {
-        parts.push(format!(".mounts = {}", mounts_json(&after.mounts)));
+        parts.push(format!(".mounts = {}", mounts_json(&after.mounts, &before.mounts)));
     }
     if parts.is_empty() { None } else { Some(parts.join(" | ")) }
 }
@@ -130,7 +134,7 @@ pub fn create_expression(file: Option<&Fields>, fields: &Fields) -> Option<Strin
         fields.cpus,
         sizes::gib_string(fields.memory_gib),
         sizes::gib_string(fields.disk_gib),
-        mounts_json(&fields.mounts)
+        mounts_json(&fields.mounts, &[])
     ))
 }
 
@@ -214,6 +218,17 @@ mod tests {
         );
         after.mounts.clear();
         assert_eq!(expression(&base(), &after).unwrap(), ".mounts = []");
+    }
+
+    #[test]
+    fn only_typed_mount_paths_are_trimmed() {
+        let mount = |l: &str| MountField { location: l.into(), writable: false };
+        let before = Fields { mounts: vec![mount("/a "), mount("/b")], ..base() };
+        let after = Fields { mounts: vec![mount("/a "), mount(" /c ")], ..base() };
+        assert_eq!(
+            expression(&before, &after).unwrap(),
+            r#".mounts = [{"location":"/a ","writable":false},{"location":"/c","writable":false}]"#
+        );
     }
 
     #[test]

@@ -80,7 +80,8 @@ export const answerFileDialog = (driver, path) =>
      window.fetch = (url, init) =>
        decodeURIComponent(String(url)).endsWith("plugin:dialog|open")
          ? Promise.resolve(new Response(JSON.stringify(arguments[0]), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } }))
-         : real.call(window, url, init);`.replace("arguments[0]", JSON.stringify(path)),
+         : real.call(window, url, init);`,
+    path,
   );
 
 export async function click(driver, locator, timeout = 10_000) {

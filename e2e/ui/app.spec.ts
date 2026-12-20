@@ -332,6 +332,11 @@ test.describe("creating from a YAML file", () => {
     await expect(dialog.getByRole("alert")).toContainText("sequence end token ']' not found");
     await expect(dialog.getByLabel("CPUs")).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: "Create VM" })).toBeDisabled();
+    // A long name wraps, also in the smallest window at 175%.
+    await page.setViewportSize({ width: 560, height: 354 });
+    await pick(page, `/Users/me/${"long".repeat(30)}.yaml`);
+    await expect(dialog.getByRole("alert")).toContainText("no such file or directory");
+    expect(await dialog.evaluate((d) => [...d.querySelectorAll("*")].filter((e) => getComputedStyle(e).overflowX === "auto" && e.scrollWidth > e.clientWidth).length)).toBe(0);
     await pick(page, DEV);
     await expect(dialog.getByRole("alert")).toHaveCount(0);
     await expect(dialog.getByLabel("CPUs")).toHaveValue("2");

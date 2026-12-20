@@ -17,7 +17,9 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   `lima.yaml` itself.
 - `limactl template yq FILE EXPR` (2.0+) prints the file as Lima resolves it:
   `base` merged in, defaults filled in, `~` expanded. Size strings stay as
-  written. `{{.Name}}` gets a made-up name, not the future VM's.
+  written. `{{.Name}}` gets a made-up name, not the future VM's. The output includes
+  `$LIMA_HOME/_config/default.yaml` and `override.yaml`, which `--set` can't
+  undo.
 - Lima's sizes are always binary: `10GB`, `10G` and `10 gib` are all 10 GiB
   (`core::sizes::parse`).
 - Most of Lima's templates mount `~` read-only, so `base: template:ubuntu-lts`

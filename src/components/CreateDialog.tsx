@@ -22,7 +22,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "ubuntu-lts": "Ubuntu LTS",
 };
 
-// No mounts: a new VM sees none of the host's folders until the user adds one.
+// No mounts: a new VM from a template sees none of the host's folders until the user adds one.
 const NEW_VM: Fields = { cpus: 4, memoryGib: 4, diskGib: 100, mounts: [] };
 
 export function CreateDialog() {
@@ -172,10 +172,10 @@ function CreateForm() {
           </header>
           {file && !fileFields ? (
             file.error === null ? (
-              <p role="status" className="m-0 text-ink-3">{`Reading ${fileName(file.path)}…`}</p>
+              <p role="status" className="m-0 break-words text-ink-3">{`Reading ${fileName(file.path)}…`}</p>
             ) : (
               <div role="alert" className="flex flex-col gap-1">
-                <p className="m-0 font-medium">{`Lima can't load ${fileName(file.path)}`}</p>
+                <p className="m-0 font-medium break-words">{`Lima can't load ${fileName(file.path)}`}</p>
                 <p className="selectable m-0 font-mono text-[12px] break-words whitespace-pre-wrap text-bad-ink">{file.error}</p>
               </div>
             )
