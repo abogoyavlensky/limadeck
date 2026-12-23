@@ -90,12 +90,24 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The packages themselves (about 90 MB), so a slow Ubuntu mirror only
+      # slows the index update. A new key each run keeps them current.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/apt-archives
+          key: apt-e2e-ubuntu-24.04-${{ github.run_id }}
+          restore-keys: apt-e2e-ubuntu-24.04-
+
       - name: Tauri's Linux libraries, WebDriver, Xvfb and QEMU
         run: |
+          archives=~/.cache/apt-archives
+          mkdir -p "$archives/partial"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$archives" \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev \
             webkit2gtk-driver xvfb xauth dbus-x11 qemu-system-x86 qemu-utils ovmf
+          sudo rm -f "$archives/lock"
+          sudo chown -R "$USER" "$archives"
 
       - name: Versions from e2e/Dockerfile
         run: |

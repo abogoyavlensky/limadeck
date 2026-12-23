@@ -24,9 +24,17 @@ export const label = (l) => By.xpath(`//input[@aria-label=${lit(l)}]`);
 
 export async function waitFor(driver, locator, timeout = 10_000, what = String(locator)) {
   try {
-    const el = await driver.wait(until.elementLocated(locator), timeout);
-    await driver.wait(until.elementIsVisible(el), timeout);
-    return el;
+    // Found and visible in one check: an element React replaces between the
+    // two is looked up again, not reported as stale.
+    return await driver.wait(async () => {
+      try {
+        const [el] = await driver.findElements(locator);
+        return el && (await el.isDisplayed()) ? el : null;
+      } catch (e) {
+        if (e.name === "StaleElementReferenceError") return null;
+        throw e;
+      }
+    }, timeout);
   } catch (e) {
     const body = await driver.executeScript("return document.body.innerText").catch(() => "?");
     throw new Error(`Timed out after ${timeout} ms waiting for ${what}\n--- page text ---\n${body.slice(0, 3000)}`, { cause: e });
