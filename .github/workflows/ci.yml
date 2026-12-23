@@ -75,6 +75,9 @@ jobs:
   e2e:
     # The real app under Xvfb, driven by tauri-driver, against real Lima
     # running VMs under QEMU with KVM (the hosted runners have /dev/kvm).
+    # It runs on the runner itself, not in e2e/dev.sh's container: building
+    # that image took three minutes a run, and its cargo cache wasn't kept.
+    # Lima and tauri-driver are the versions e2e/Dockerfile pins.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -86,10 +89,58 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Tauri's Linux libraries, WebDriver, Xvfb and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev \
+            webkit2gtk-driver xvfb xauth dbus-x11 qemu-system-x86 qemu-utils ovmf
+
+      - name: Versions from e2e/Dockerfile
+        run: |
+          pin() { sed -n "s/^ARG $1=//p" e2e/Dockerfile; }
+          echo "LIMA_VERSION=$(pin LIMA_VERSION)" >>"$GITHUB_ENV"
+          echo "TAURI_DRIVER_VERSION=$(pin TAURI_DRIVER_VERSION)" >>"$GITHUB_ENV"
+
+      # rust and node at the versions in .mise.toml.
+      - uses: jdx/mise-action@v3
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock', '.mise.toml') }}
+          restore-keys: cargo-e2e-${{ runner.os }}-
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/tauri-driver
+          key: tauri-driver-${{ runner.os }}-${{ env.TAURI_DRIVER_VERSION }}
+
+      # Lima's VM image downloads, kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/lima
+          key: lima-cache-${{ runner.os }}-${{ env.LIMA_VERSION }}
+
+      - name: tauri-driver and Lima
+        run: |
+          [[ -x ~/.local/tauri-driver/bin/tauri-driver ]] ||
+            cargo install tauri-driver --locked --version "$TAURI_DRIVER_VERSION" --root ~/.local/tauri-driver
+          echo "$HOME/.local/tauri-driver/bin" >>"$GITHUB_PATH"
+          tar=lima-$LIMA_VERSION-Linux-x86_64.tar.gz
+          curl -fsSLO "https://github.com/lima-vm/lima/releases/download/v$LIMA_VERSION/$tar"
+          curl -fsSL "https://github.com/lima-vm/lima/releases/download/v$LIMA_VERSION/SHA256SUMS" | grep " $tar\$" | sha256sum -c -
+          sudo tar -xzf "$tar" -C /usr/local
+          rm "$tar"
+          limactl --version
+
       - run: npm ci
 
       - name: End-to-end tests against real Lima
-        run: e2e/dev.sh e2e/app/run.sh
+        run: e2e/app/run.sh
 
   macos:
     # The real macOS build: the app and DMG, unsigned (signing happens only

@@ -19,9 +19,11 @@ RUN curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-li
 
 ENV RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo PATH=/opt/cargo/bin:$PATH
 ARG RUST_VERSION=1.96.0
+# CI installs the same tauri-driver and Lima on its runner (ci.yml, e2e).
+ARG TAURI_DRIVER_VERSION=2.2.0
 RUN curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal \
       --default-toolchain ${RUST_VERSION} -c clippy -c rustfmt \
-    && cargo install tauri-driver --locked --version 2.2.0 \
+    && cargo install tauri-driver --locked --version ${TAURI_DRIVER_VERSION} \
     && chmod -R a+rwX /opt/rustup /opt/cargo
 
 ARG LIMA_VERSION=2.3.0

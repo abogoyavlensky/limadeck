@@ -119,6 +119,11 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   (cargo prints its help and exits 0), then `cargo test`: the first command
   is skipped silently. Pass a chain as one string, `e2e/dev.sh 'cargo fmt --all --check && cargo test --workspace'`, or
   one command per call.
+- CI runs `e2e/app/run.sh` on the runner itself, not in `e2e/dev.sh`'s
+  container: building the image took three minutes a run and threw away the
+  cargo cache. A new system package for the e2e suite goes in both
+  `e2e/Dockerfile` and the e2e job's apt step; Lima and tauri-driver versions
+  are read from the Dockerfile's `ARG`s.
 - The disk on the dev machine is tight: debug builds use line tables only
   (`[profile.dev]` in Cargo.toml), and test VMs use `template:alpine` with
   1 CPU, 1 GiB and 3 GiB of disk.
