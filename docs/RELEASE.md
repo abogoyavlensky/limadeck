@@ -119,6 +119,31 @@ gh workflow run release.yml -R abogoyavlensky/limadeck --ref master
 gh run download -R abogoyavlensky/limadeck RUN_ID
 ```
 
+## The landing page
+
+`.github/workflows/pages.yml` publishes `landing/` at
+https://limadeck.absky.dev after each successful release, from the release's
+tag, so the page never describes something the download doesn't have. To
+publish a fix to the page between releases, run it by hand; it takes the page
+from `master`, so check that `landing/` there describes only released features:
+
+```sh
+gh workflow run pages.yml -R abogoyavlensky/limadeck --ref master
+```
+
+One-time setup, in this order:
+
+1. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+2. On the same page, set Custom domain to `limadeck.absky.dev`. Do this before
+   the DNS record, so nobody else can claim the name on GitHub. No `CNAME` file
+   is needed: GitHub ignores it for sites published by a workflow.
+3. In the DNS of `absky.dev`, add a `CNAME` record from `limadeck` to
+   `abogoyavlensky.github.io`.
+4. When GitHub has issued the certificate, tick **Enforce HTTPS**.
+
+If a run fails because Pages is not enabled, do step 1 and rerun it. It is a
+separate workflow, so it can't hold up or undo a release.
+
 ## When a release fails
 
 - **gate: "tag ... does not match the version".** Nothing was built. Delete
