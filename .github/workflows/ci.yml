@@ -77,8 +77,9 @@ jobs:
     # running VMs under QEMU with KVM (the hosted runners have /dev/kvm).
     # It runs on the runner itself, not in e2e/dev.sh's container: building
     # that image took three minutes a run, and its cargo cache wasn't kept.
-    # Lima and tauri-driver are the versions e2e/Dockerfile pins.
-    runs-on: ubuntu-latest
+    # Lima and tauri-driver are the versions e2e/Dockerfile pins, and the
+    # Ubuntu release is its base image's, so the apt packages are the same.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5

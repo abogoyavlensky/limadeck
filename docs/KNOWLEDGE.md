@@ -123,7 +123,9 @@ Facts that cost time to find out. One bullet each; edit rather than repeat.
   container: building the image took three minutes a run and threw away the
   cargo cache. A new system package for the e2e suite goes in both
   `e2e/Dockerfile` and the e2e job's apt step; Lima and tauri-driver versions
-  are read from the Dockerfile's `ARG`s.
+  are read from the Dockerfile's `ARG`s. The job runs on `ubuntu-24.04`, the image's base:
+  on `ubuntu-latest` (26.04) WebKitWebDriver is `webkitgtk-webdriver`, not
+  `webkit2gtk-driver`.
 - The disk on the dev machine is tight: debug builds use line tables only
   (`[profile.dev]` in Cargo.toml), and test VMs use `template:alpine` with
   1 CPU, 1 GiB and 3 GiB of disk.
