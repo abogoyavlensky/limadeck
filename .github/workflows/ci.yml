@@ -93,7 +93,10 @@ jobs:
 
   macos:
     # The real macOS build: the app and DMG, unsigned (signing happens only
-    # in release.yml), checked for structure.
+    # in release.yml), checked for structure. macOS runners are costly, so
+    # only pushes to master run it: not pull requests, and not the release,
+    # whose own build job makes and checks the signed DMG.
+    if: github.ref == 'refs/heads/master'
     runs-on: macos-15
     timeout-minutes: 45
     steps:

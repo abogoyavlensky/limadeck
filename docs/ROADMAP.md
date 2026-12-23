@@ -91,7 +91,7 @@ packaging and signing scripts, and Tauri's updater replaces Quel's Wails updater
       output for Running, Stopped and Broken instances is in `core/tests/fixtures/`.
 - [x] Scaffold: the Tauri v2 app, the Rust backend, the React frontend set up like Quel's, a
       mise toolchain file, and `AGENTS.md` with the commands. CI on Linux runs `cargo fmt`,
-      clippy and Rust tests, plus frontend lint, test and build. A macOS job builds the app.
+      clippy and Rust tests, plus frontend lint, test and build. A macOS job builds the app on pushes to master.
 - [x] Design C as code: the light palette as CSS tokens, the system and mono fonts, the overlay
       title bar with native traffic lights, and drag regions.
 - [x] Lima detection: found, missing or too old. Missing or old shows a full-window guidance
